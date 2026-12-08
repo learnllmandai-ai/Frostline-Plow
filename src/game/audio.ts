@@ -1,4 +1,5 @@
 // 100% Procedural Web Audio API Lo-Fi Analog Synth & Tactile Snow Foley Engine
+import { EngineVolumeMode } from './types';
 
 // Cozy lo-fi jazz chord progression (Cmaj9 -> Am9 -> Fmaj9 -> G6sus4)
 const CHORD_PROGRESSION: number[][] = [
@@ -35,6 +36,7 @@ export class FrostlineAudioEngine {
   private initialized = false;
   private lastChimeTime = 0;
   private revSmoothing = 0;
+  private engineVroomScale = 1.0;
 
   constructor(initialMuted = false) {
     this.muted = initialMuted;
@@ -249,6 +251,10 @@ export class FrostlineAudioEngine {
     return this.muted;
   }
 
+  public setEngineVroomMode(mode: EngineVolumeMode): void {
+    this.engineVroomScale = mode === 'quiet' ? 0.42 : mode === 'roar' ? 1.55 : 1.0;
+  }
+
   public updateContinuous(
     isPlaying: boolean,
     speedKmh: number,
@@ -292,20 +298,23 @@ export class FrostlineAudioEngine {
     const baseRpmHz = 40 + this.revSmoothing * 78 + (isDrifting ? 9 : 0);
     const filterCutoff = 160 + this.revSmoothing * 880 + (isBoosting ? 420 : 0);
     const targetEngineGain =
-      0.06 +
-      Math.min(0.11, speedNorm * 0.095) +
-      (isAccelerating ? 0.032 : 0) +
-      (isBoosting ? 0.038 : 0);
+      (0.06 +
+        Math.min(0.11, speedNorm * 0.095) +
+        (isAccelerating ? 0.032 : 0) +
+        (isBoosting ? 0.038 : 0)) *
+      this.engineVroomScale;
 
-    this.engineGain?.gain.setTargetAtTime(Math.min(0.24, targetEngineGain), now, 0.045);
+    this.engineGain?.gain.setTargetAtTime(Math.min(0.32, targetEngineGain), now, 0.045);
     this.engineFilter?.frequency.setTargetAtTime(filterCutoff, now, 0.055);
     this.engineOscMain?.frequency.setTargetAtTime(baseRpmHz, now, 0.045);
     this.engineOscSub?.frequency.setTargetAtTime(baseRpmHz * 0.5, now, 0.045);
     this.engineOscGrowl?.frequency.setTargetAtTime(baseRpmHz * 1.5, now, 0.045);
 
     // Turbo spool whine above ~48 km/h or when boosting
-    const turboSpool = Math.max(0, (safeSpeed - 45) / 75) * 0.022 + (isBoosting ? 0.018 : 0);
-    this.turboWhineGain?.gain.setTargetAtTime(Math.min(0.038, turboSpool), now, 0.08);
+    const turboSpool =
+      (Math.max(0, (safeSpeed - 45) / 75) * 0.022 + (isBoosting ? 0.018 : 0)) *
+      this.engineVroomScale;
+    this.turboWhineGain?.gain.setTargetAtTime(Math.min(0.05, turboSpool), now, 0.08);
     this.turboWhineOsc?.frequency.setTargetAtTime(320 + safeSpeed * 4.5 + (isBoosting ? 180 : 0), now, 0.08);
 
     const scrapeLevel =

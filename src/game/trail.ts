@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TrailMode } from './types';
 
 interface TrailSegment {
   active: boolean;
@@ -45,6 +46,8 @@ export class BladeTrailSystem {
   private lastHw = 1.4;
   private lastGlow = 0;
   private accumDist = 0;
+  private trailMode: TrailMode = 'standard';
+  private lifeMultiplier = 1.0;
 
   constructor() {
     const vertCount = MAX_SEGMENTS * 4;
@@ -177,6 +180,17 @@ export class BladeTrailSystem {
     this.markAttributesDirty();
   }
 
+  public setTrailMode(mode: TrailMode): void {
+    this.trailMode = mode;
+    if (mode === 'off') {
+      this.mesh.visible = false;
+      this.reset();
+    } else {
+      this.mesh.visible = true;
+      this.lifeMultiplier = mode === 'long' ? 1.85 : 1.0;
+    }
+  }
+
   public breakChain(): void {
     this.hasLastPoint = false;
   }
@@ -190,6 +204,7 @@ export class BladeTrailSystem {
     strength: number,
     glow: number,
   ): void {
+    if (this.trailMode === 'off') return;
     if (!this.hasLastPoint) {
       this.hasLastPoint = true;
       this.lastX = x;
@@ -245,7 +260,7 @@ export class BladeTrailSystem {
     seg.uStart = uStart;
     seg.uEnd = uEnd;
     seg.age = 0;
-    seg.maxLife = 5.8 + strength * 1.6;
+    seg.maxLife = (5.8 + strength * 1.6) * this.lifeMultiplier;
     seg.strength = Math.max(0.45, Math.min(1.2, strength));
 
     this.lastX = x;

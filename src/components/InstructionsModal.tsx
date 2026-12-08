@@ -16,17 +16,17 @@ interface InstructionsModalProps {
 
 export const InstructionsModal: React.FC<InstructionsModalProps> = ({ onClose }) => {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 md:p-6">
-      <div className="flex max-h-[88vh] w-full max-w-2xl flex-col rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 dark:bg-slate-950/70 md:p-6">
+      <div className="flex max-h-[88vh] w-full max-w-2xl flex-col rounded-2xl border border-cyan-300/80 bg-white shadow-2xl dark:border-cyan-500/40 dark:bg-slate-900">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 px-6 py-4">
+        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4 dark:border-slate-800">
           <div className="flex items-center gap-2.5">
-            <BookOpen className="h-5 w-5 text-amber-400" />
+            <BookOpen className="h-5 w-5 text-amber-500 dark:text-amber-400" />
             <div>
-              <div className="text-[11px] font-bold tracking-widest text-amber-400 uppercase">
+              <div className="text-[11px] font-bold tracking-widest text-teal-700 uppercase dark:text-teal-300">
                 Field Manual
               </div>
-              <h2 className="font-display text-xl font-bold text-slate-50">
+              <h2 className="font-display text-xl font-bold text-slate-900 dark:text-slate-50">
                 Frostline Plow Instructions
               </h2>
             </div>
@@ -35,7 +35,7 @@ export const InstructionsModal: React.FC<InstructionsModalProps> = ({ onClose })
           <button
             type="button"
             onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:border-amber-400 hover:text-white"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-slate-100 text-slate-600 hover:border-cyan-500 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:text-white"
             aria-label="Close instructions"
           >
             <X className="h-4 w-4" />
@@ -43,55 +43,48 @@ export const InstructionsModal: React.FC<InstructionsModalProps> = ({ onClose })
         </div>
 
         {/* Scrollable Content */}
-        <div className="cozy-scrollbar flex-1 space-y-5 overflow-y-scroll p-6 text-sm leading-relaxed text-slate-300">
-          {/* 1. What is this app? */}
-          <section className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-            <div className="flex items-center gap-2 font-display text-base font-bold text-amber-300">
+        <div className="cozy-scrollbar flex-1 space-y-4 overflow-y-scroll p-6 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+          <section className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/75">
+            <div className="flex items-center gap-2 font-display text-base font-bold text-amber-600 dark:text-amber-300">
               <Snowflake className="h-4 w-4" />
-              <h3>What is this app?</h3>
+              <h3>25-Level Alpine Campaign</h3>
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-slate-300">
-              <strong>Frostline Plow</strong> is a cozy 3D isometric snow-plowing game set in a
-              low-poly alpine village. Every road and cabin driveway is covered in real-time
-              deformable 3D snow—as you drive, your steel V-blade carves clean cobblestone paths,
-              pushes puffy snowbanks along the sides, and triggers dynamic snow spray while a
-              day-night weather cycle shifts lighting from crisp alpine dawn to lantern-lit snowy
-              nights.
+            <p className="mt-2 text-xs leading-relaxed">
+              <strong>Frostline Plow</strong> challenges you across <strong>25 escalating levels</strong>{' '}
+              beneath shifting dawn, noon, dusk, and Northern Lights skies. Reach each sector&apos;s
+              snow-clearing goal percentage to unlock the next level and claim a{' '}
+              <strong>Mystery Crate</strong> packed with Snow Bucks, free mechanic upgrades, or
+              metallic truck paint liveries. Complete Level 25 to unlock the creator feedback form!
             </p>
           </section>
 
-          {/* 2. How should we play? */}
-          <section className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-            <div className="flex items-center gap-2 font-display text-base font-bold text-emerald-300">
+          <section className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/75">
+            <div className="flex items-center gap-2 font-display text-base font-bold text-teal-700 dark:text-teal-300">
               <Gamepad2 className="h-4 w-4" />
-              <h3>How should we play?</h3>
+              <h3>How to Play</h3>
             </div>
-            <ol className="mt-2 list-decimal space-y-1.5 pl-4 text-xs leading-relaxed text-slate-300">
+            <ol className="mt-2 list-decimal space-y-1.5 pl-4 text-xs leading-relaxed">
               <li>
                 <strong>Clear Village Roads:</strong> Drive over snow-covered streets and priority
-                cabin driveways until you reach the sector&apos;s target percentage (shown in the
-                top-left progress bar).
+                cabin driveways until you hit the top-left goal percentage.
               </li>
               <li>
-                <strong>Chain Combo Multipliers:</strong> Keep plowing snow continuously without
-                pausing too long to grow your combo multiplier from <strong>x1</strong> up to{' '}
-                <strong>x8</strong> for bonus Snow Bucks and ascending synth chimes.
+                <strong>Chain Combo Multipliers:</strong> Plow snow continuously without long pauses
+                to grow your multiplier up to <strong>x8</strong> for extra Snow Bucks.
               </li>
               <li>
-                <strong>Drift for Boost Bursts:</strong> Hold <strong>Space</strong> while turning
-                to kick out a smooth snow drift. Hold the drift briefly and release to fire a free{' '}
-                <strong>Drift Boost</strong> and refill your Turbo meter.
+                <strong>Drift for Boost Bursts:</strong> Hold <strong>Space</strong> while turning,
+                then release to fire a free <strong>Drift Boost</strong> and refill Turbo.
               </li>
               <li>
-                <strong>Smash Deep Drifts &amp; Driveways:</strong> Burst through tall snowdrifts
-                for tactile impacts and finish glowing cabin driveways for hefty cash bonuses.
+                <strong>Watch for Black Ice:</strong> Starting in Level 5, cleared ice patches reduce
+                cornering grip—upgrade your Studded Tires in the Garage!
               </li>
             </ol>
           </section>
 
-          {/* 3. Controls & Shortcuts */}
-          <section className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-            <div className="flex items-center gap-2 font-display text-base font-bold text-sky-300">
+          <section className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/75">
+            <div className="flex items-center gap-2 font-display text-base font-bold text-cyan-700 dark:text-cyan-300">
               <Flame className="h-4 w-4" />
               <h3>Controls &amp; Shortcuts</h3>
             </div>
@@ -100,60 +93,53 @@ export const InstructionsModal: React.FC<InstructionsModalProps> = ({ onClose })
                 ['WASD / Arrow Keys', 'Drive, reverse & steer'],
                 ['Space', 'Drift (release for boost burst)'],
                 ['Shift', 'Burn Turbo tank for high speed'],
+                ['C / V', 'Switch camera views (Inside, Back, Hood)'],
                 ['T', 'Cycle Dawn / Noon / Dusk / Night'],
                 ['M', 'Mute / Unmute lo-fi synth & SFX'],
                 ['Esc', 'Pause or resume active shift'],
               ].map(([key, desc]) => (
                 <div
                   key={key}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/90 px-3 py-2 text-xs"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-900"
                 >
-                  <span className="font-mono-num font-bold text-amber-300">{key}</span>
-                  <span className="text-right text-slate-300">{desc}</span>
+                  <span className="font-mono-num font-bold text-amber-600 dark:text-amber-300">
+                    {key}
+                  </span>
+                  <span className="text-right">{desc}</span>
                 </div>
               ))}
             </div>
           </section>
 
-          {/* 4. Garage Upgrades & Gemini Features */}
-          <section className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-            <div className="flex items-center gap-2 font-display text-base font-bold text-amber-300">
+          <section className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/75">
+            <div className="flex items-center gap-2 font-display text-base font-bold text-amber-600 dark:text-amber-300">
               <Wrench className="h-4 w-4" />
-              <h3>Garage Upgrades &amp; Progression</h3>
+              <h3>Garage Upgrades &amp; Paint Liveries</h3>
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-slate-300">
-              Between neighborhood sectors, visit the <strong>Garage Upgrade Stop</strong> to spend
-              your Snow Bucks on five upgrades—<strong>V-Plow Blade</strong>,{' '}
-              <strong>Turbo Boiler</strong>, <strong>Studded Tires</strong>,{' '}
-              <strong>Side Snow-Thrower</strong>, and <strong>Halogen Rig</strong>. Upgrades
-              visibly transform your 3D truck and carry across sectors, saved automatically in your
-              browser.
+            <p className="mt-2 text-xs leading-relaxed">
+              Visit the <strong>Garage &amp; Paint Shop</strong> to upgrade your{' '}
+              <strong>V-Plow Blade</strong>, <strong>Turbo Boiler</strong>,{' '}
+              <strong>Studded Tires</strong>, <strong>Side Snow-Thrower</strong>, and{' '}
+              <strong>Halogen Rig</strong>, or swap between metallic truck paints won from Mystery
+              Crates.
             </p>
           </section>
 
-          <section className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-            <div className="flex items-center gap-2 font-display text-base font-bold text-sky-300">
+          <section className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/75">
+            <div className="flex items-center gap-2 font-display text-base font-bold text-cyan-700 dark:text-cyan-300">
               <Sparkles className="h-4 w-4" />
-              <h3>Gemini AI Features &amp; Driver Pass</h3>
+              <h3>Gemini Radio &amp; Auto-Sign-Out</h3>
             </div>
-            <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-slate-300">
+            <ul className="mt-2 space-y-1.5 text-xs leading-relaxed">
               <li>
-                <strong>Alpine Radio 98.4 FM:</strong> Tune in for live weather briefings and
-                neighbor requests from Dispatcher Clara, or radio in your own questions.
+                <strong>Alpine Radio 98.4 FM &amp; Storm Architect:</strong> Get live weather
+                briefings or describe custom 3D villages for Gemini to generate.
               </li>
-              <li>
-                <strong>Storm Architect:</strong> Describe any snowy town layout or storm mood and
-                Gemini generates a playable 3D village sector in real time.
-              </li>
-              <li>
-                <strong>Mechanic Otto:</strong> Ask Otto in the Garage for tailored upgrade advice
-                before your next shift.
-              </li>
-              <li className="flex items-start gap-1.5 pt-1 text-slate-400">
-                <UserCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+              <li className="flex items-start gap-1.5 pt-1 text-slate-600 dark:text-slate-400">
+                <UserCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-600 dark:text-teal-400" />
                 <span>
-                  Use <strong>Sign in with Google</strong> on the Onboarding screen for a
-                  personalized driver badge, or play anytime as a Guest.
+                  Sign in with Google on launch or drive as a Guest; your session always launches
+                  signed out and signs out automatically on close.
                 </span>
               </li>
             </ul>
@@ -161,11 +147,11 @@ export const InstructionsModal: React.FC<InstructionsModalProps> = ({ onClose })
         </div>
 
         {/* Footer */}
-        <div className="flex justify-end border-t border-slate-800 px-6 py-3.5">
+        <div className="flex justify-end border-t border-slate-200 px-6 py-3.5 dark:border-slate-800">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl bg-amber-500 px-5 py-2 font-display text-sm font-bold text-slate-950 hover:bg-amber-400"
+            className="rounded-xl bg-gradient-to-r from-teal-400 via-cyan-400 to-amber-400 px-5 py-2 font-display text-sm font-bold text-slate-950 shadow hover:brightness-105"
           >
             Got It
           </button>

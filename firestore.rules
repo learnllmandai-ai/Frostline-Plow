@@ -1,0 +1,231 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny all reads and writes unless explicitly matched
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwnerAdmin() {
+      return isSignedIn() && request.auth.token.email == 'learnllmandai@gmail.com';
+    }
+
+    function isValidFeedback(data) {
+      return data.keys().hasAll([
+          'rating',
+          'favoritePart',
+          'difficultyFeel',
+          'message',
+          'driverName',
+          'isSignedIn',
+          'completedLevel',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'rating',
+          'favoritePart',
+          'difficultyFeel',
+          'message',
+          'driverName',
+          'driverUid',
+          'driverEmail',
+          'isSignedIn',
+          'completedLevel',
+          'createdAt'
+        ]) &&
+        data.rating is int &&
+        data.rating >= 1 &&
+        data.rating <= 5 &&
+        data.favoritePart is string &&
+        data.favoritePart.size() >= 1 &&
+        data.favoritePart.size() <= 60 &&
+        data.difficultyFeel in ['Too Easy', 'Balanced', 'Challenging', 'Intense'] &&
+        data.message is string &&
+        data.message.size() >= 1 &&
+        data.message.size() <= 800 &&
+        data.driverName is string &&
+        data.driverName.size() >= 1 &&
+        data.driverName.size() <= 60 &&
+        data.isSignedIn is bool &&
+        data.completedLevel is int &&
+        data.completedLevel == 25 &&
+        data.createdAt == request.time &&
+        (
+          (
+            data.isSignedIn == true &&
+            isSignedIn() &&
+            data.keys().hasAll(['driverUid']) &&
+            data.driverUid is string &&
+            data.driverUid.size() >= 1 &&
+            data.driverUid.size() <= 128 &&
+            data.driverUid == request.auth.uid &&
+            (!('driverEmail' in data) || (
+              data.driverEmail is string &&
+              data.driverEmail.size() >= 3 &&
+              data.driverEmail.size() <= 120 &&
+              data.driverEmail == request.auth.token.email
+            ))
+          ) ||
+          (
+            data.isSignedIn == false &&
+            request.auth == null &&
+            !('driverUid' in data) &&
+            !('driverEmail' in data)
+          )
+        );
+    }
+
+    function isValidBoardId(boardId) {
+      return boardId is string &&
+        boardId.size() >= 6 &&
+        boardId.size() <= 20 &&
+        boardId.matches('^(GLOBAL|NA|EU|APAC|LATAM|MEA)_lv_([0-9]|1[0-9]|2[0-4])$');
+    }
+
+    function isValidLeaderboardEntry(data, boardId) {
+      return data.keys().hasAll([
+          'levelIndex',
+          'levelName',
+          'region',
+          'driverName',
+          'isSignedIn',
+          'clearTimeMs',
+          'shiftScore',
+          'clearedPct',
+          'stars',
+          'paintId',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'levelIndex',
+          'levelName',
+          'region',
+          'driverName',
+          'driverUid',
+          'isSignedIn',
+          'clearTimeMs',
+          'shiftScore',
+          'clearedPct',
+          'stars',
+          'paintId',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.levelIndex is int &&
+        data.levelIndex >= 0 &&
+        data.levelIndex <= 24 &&
+        data.levelName is string &&
+        data.levelName.size() >= 1 &&
+        data.levelName.size() <= 60 &&
+        data.region in ['NA', 'EU', 'APAC', 'LATAM', 'MEA'] &&
+        data.driverName is string &&
+        data.driverName.size() >= 1 &&
+        data.driverName.size() <= 40 &&
+        data.isSignedIn is bool &&
+        data.clearTimeMs is int &&
+        data.clearTimeMs >= 500 &&
+        data.clearTimeMs <= 36000000 &&
+        data.shiftScore is int &&
+        data.shiftScore >= 0 &&
+        data.shiftScore <= 10000000 &&
+        data.clearedPct is int &&
+        data.clearedPct >= 1 &&
+        data.clearedPct <= 100 &&
+        data.stars is int &&
+        data.stars >= 1 &&
+        data.stars <= 3 &&
+        data.paintId in [
+          'hearth-gold',
+          'aurora-teal',
+          'alpine-cyan',
+          'crimson-rescue',
+          'glacier-pearl',
+          'starlight-violet',
+          'pine-emerald'
+        ] &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time &&
+        (
+          boardId == 'GLOBAL_lv_' + string(data.levelIndex) ||
+          boardId == data.region + '_lv_' + string(data.levelIndex)
+        ) &&
+        (
+          (
+            data.isSignedIn == true &&
+            isSignedIn() &&
+            data.keys().hasAll(['driverUid']) &&
+            data.driverUid is string &&
+            data.driverUid.size() >= 1 &&
+            data.driverUid.size() <= 128 &&
+            data.driverUid == request.auth.uid
+          ) ||
+          (
+            data.isSignedIn == false &&
+            request.auth == null &&
+            !('driverUid' in data)
+          )
+        );
+    }
+
+    match /feedback/{feedbackId} {
+      allow get, list: if isOwnerAdmin();
+      allow create: if isValidId(feedbackId) && isValidFeedback(incoming());
+      allow update, delete: if false;
+    }
+
+    match /leaderboards/{boardId} {
+      allow read, write: if false;
+
+      match /entries/{entryId} {
+        allow get: if isValidBoardId(boardId) && isValidId(entryId);
+        allow list: if isValidBoardId(boardId);
+        allow create: if isValidBoardId(boardId) &&
+          isValidId(entryId) &&
+          isValidLeaderboardEntry(incoming(), boardId) &&
+          incoming().createdAt == request.time &&
+          (!incoming().isSignedIn || entryId == 'u_' + request.auth.uid);
+        allow update: if isValidBoardId(boardId) &&
+          isValidId(entryId) &&
+          isSignedIn() &&
+          isValidLeaderboardEntry(incoming(), boardId) &&
+          existing().isSignedIn == true &&
+          existing().driverUid == request.auth.uid &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'driverName',
+            'region',
+            'clearTimeMs',
+            'shiftScore',
+            'clearedPct',
+            'stars',
+            'paintId',
+            'updatedAt'
+          ]) &&
+          incoming().driverUid == existing().driverUid &&
+          incoming().levelIndex == existing().levelIndex &&
+          incoming().levelName == existing().levelName &&
+          incoming().isSignedIn == existing().isSignedIn &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().clearTimeMs < existing().clearTimeMs;
+        allow delete: if false;
+      }
+    }
+  }
+}

@@ -1,0 +1,167 @@
+{
+  "entities": {
+    "Feedback": {
+      "title": "Feedback",
+      "description": "Level 25 campaign completion feedback submitted by a Frostline Plow player.",
+      "type": "object",
+      "properties": {
+        "rating": {
+          "type": "integer",
+          "description": "Star rating from 1 to 5."
+        },
+        "favoritePart": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Player's favorite part of the game."
+        },
+        "difficultyFeel": {
+          "type": "string",
+          "enum": ["Too Easy", "Balanced", "Challenging", "Intense"],
+          "description": "Player's rating of the 25-level difficulty curve."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 800,
+          "description": "Player's written feedback message."
+        },
+        "driverName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Display name or Guest callsign."
+        },
+        "driverUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Authenticated Firebase user UID when signed in."
+        },
+        "driverEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120,
+          "description": "Verified email address when signed in."
+        },
+        "isSignedIn": {
+          "type": "boolean",
+          "description": "Whether the player submitted while signed in with Google."
+        },
+        "completedLevel": {
+          "type": "integer",
+          "description": "Final campaign level completed (25)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of feedback submission."
+        }
+      },
+      "required": [
+        "rating",
+        "favoritePart",
+        "difficultyFeel",
+        "message",
+        "driverName",
+        "isSignedIn",
+        "completedLevel",
+        "createdAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Fastest clear time record for a campaign level on a global or regional leaderboard.",
+      "type": "object",
+      "properties": {
+        "levelIndex": {
+          "type": "integer",
+          "description": "Zero-based campaign level index (0 to 24)."
+        },
+        "levelName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Display name of the cleared alpine sector."
+        },
+        "region": {
+          "type": "string",
+          "enum": ["NA", "EU", "APAC", "LATAM", "MEA"],
+          "description": "Competing geographic region code."
+        },
+        "driverName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Non-PII driver display name or callsign."
+        },
+        "driverUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Authenticated Firebase user UID when signed in."
+        },
+        "isSignedIn": {
+          "type": "boolean",
+          "description": "Whether the record was submitted while signed in with Google."
+        },
+        "clearTimeMs": {
+          "type": "integer",
+          "description": "Total level clear time in milliseconds."
+        },
+        "shiftScore": {
+          "type": "integer",
+          "description": "Total shift score achieved during the run."
+        },
+        "clearedPct": {
+          "type": "integer",
+          "description": "Percentage of snow cleared (1 to 100)."
+        },
+        "stars": {
+          "type": "integer",
+          "description": "Star rating earned (1 to 3)."
+        },
+        "paintId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Truck paint livery ID used during the run."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the entry was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the entry was last improved."
+        }
+      },
+      "required": [
+        "levelIndex",
+        "levelName",
+        "region",
+        "driverName",
+        "isSignedIn",
+        "clearTimeMs",
+        "shiftScore",
+        "clearedPct",
+        "stars",
+        "paintId",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/Feedback" },
+      "description": "Immutable player feedback responses from completing Level 25, readable only by the owner."
+    },
+    "/leaderboards/{boardId}/entries/{entryId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public non-PII global and regional fastest-time leaderboard entries partitioned by boardId (<SCOPE>_lv_<levelIndex>)."
+    }
+  }
+}

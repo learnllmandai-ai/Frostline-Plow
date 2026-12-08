@@ -28,8 +28,84 @@ export interface UpgradeDef {
 export interface StageRecord {
   bestScore: number;
   bestTimeSec: number;
+  bestTimeMs?: number;
   stars: number;
   bestClearedPct: number;
+}
+
+export type ThemeMode = 'dark' | 'light';
+export type EngineVolumeMode = 'quiet' | 'balanced' | 'roar';
+export type SnowfallMode = 'flurry' | 'normal' | 'blizzard';
+export type CameraZoomMode = 'close' | 'standard' | 'wide';
+export type CameraViewMode = 'normal' | 'inside' | 'chase' | 'hood' | 'side' | 'topdown';
+export type TrailMode = 'off' | 'standard' | 'long';
+export type SteeringMode = 'relaxed' | 'balanced' | 'sharp';
+export type SpeedUnit = 'kmh' | 'mph';
+
+export type PaintLiveryId =
+  | 'hearth-gold'
+  | 'aurora-teal'
+  | 'alpine-cyan'
+  | 'crimson-rescue'
+  | 'glacier-pearl'
+  | 'starlight-violet'
+  | 'pine-emerald';
+
+export interface PaintLiveryDef {
+  id: PaintLiveryId;
+  name: string;
+  bodyHex: string;
+  accentHex: string;
+  metalness: number;
+  roughness: number;
+}
+
+export type CrateRewardKind = 'bucks' | 'upgrade' | 'paint';
+
+export interface CrateReward {
+  levelNumber: number;
+  kind: CrateRewardKind;
+  title: string;
+  description: string;
+  bonusBucks: number;
+  upgradeKey?: UpgradeKey;
+  upgradeName?: string;
+  paintId?: PaintLiveryId;
+  paintName?: string;
+  paintHex?: string;
+  alreadyClaimed?: boolean;
+}
+
+export interface GameSettings {
+  theme: ThemeMode;
+  engineVroom: EngineVolumeMode;
+  autoCycleTime: boolean;
+  snowfall: SnowfallMode;
+  cameraZoom: CameraZoomMode;
+  cameraView: CameraViewMode;
+  bladeTrail: TrailMode;
+  steering: SteeringMode;
+  speedUnit: SpeedUnit;
+  showCallouts: boolean;
+}
+
+export type LeaderboardRegion = 'NA' | 'EU' | 'APAC' | 'LATAM' | 'MEA';
+export type LeaderboardScope = 'GLOBAL' | LeaderboardRegion;
+
+export interface LeaderboardEntryRecord {
+  id: string;
+  levelIndex: number;
+  levelName: string;
+  region: LeaderboardRegion;
+  driverName: string;
+  driverUid?: string;
+  isSignedIn: boolean;
+  clearTimeMs: number;
+  shiftScore: number;
+  clearedPct: number;
+  stars: number;
+  paintId: PaintLiveryId;
+  updatedAtMs: number;
 }
 
 export interface SaveData {
@@ -38,6 +114,11 @@ export interface SaveData {
   upgrades: UpgradeLevels;
   stageRecords: Record<string, StageRecord>;
   muted: boolean;
+  unlockedPaints: PaintLiveryId[];
+  selectedPaint: PaintLiveryId;
+  claimedCrateLevels: number[];
+  region: LeaderboardRegion;
+  settings: GameSettings;
 }
 
 export interface RoadSegment {
@@ -124,6 +205,7 @@ export interface HudSnapshot {
   elapsedSec: number;
   drivewaysCleared: number;
   drivewaysTotal: number;
+  cameraView: CameraViewMode;
   callouts: FloatingCallout[];
 }
 
@@ -133,6 +215,7 @@ export interface StageResult {
   stageName: string;
   clearedPct: number;
   elapsedSec: number;
+  clearTimeMs: number;
   shiftScore: number;
   baseEarnings: number;
   comboBonus: number;
@@ -141,6 +224,7 @@ export interface StageResult {
   stars: number;
   isFinalStage: boolean;
   isCustom?: boolean;
+  crateReward?: CrateReward;
 }
 
 export interface GeminiDispatchResponse {

@@ -4,14 +4,22 @@ import { FrostlineAudioEngine } from './audio';
 import { createProceduralTextures, ProceduralTextures } from './materials';
 import { buildAlpineVillageProps, buildSnowplowTruck, SnowplowRig, VillagePropsBundle } from './models';
 import { SnowParticleSystem } from './particles';
-import { computeTruckStats, ComputedTruckStats } from './persistence';
+import {
+  computeTruckStats,
+  ComputedTruckStats,
+  DEFAULT_SETTINGS,
+  getPaintLivery,
+} from './persistence';
 import { DeformableSnowField } from './snowField';
 import { STAGES } from './stages';
 import { BladeTrailSystem } from './trail';
 import {
+  CameraViewMode,
   FloatingCallout,
   GameScreen,
+  GameSettings,
   HudSnapshot,
+  PaintLiveryId,
   StageConfig,
   StageResult,
   TimePhaseLabel,
@@ -25,15 +33,24 @@ const _hemiSkyColor = new THREE.Color();
 const _hemiGroundColor = new THREE.Color();
 const _sunColor = new THREE.Color();
 
-const DAWN_SKY = new THREE.Color(0xd99b82);
-const NOON_SKY = new THREE.Color(0xb8dcf5);
-const DUSK_SKY = new THREE.Color(0x6d5488);
-const NIGHT_SKY = new THREE.Color(0x131d33);
+const DAWN_SKY = new THREE.Color(0xe6a882);
+const NOON_SKY = new THREE.Color(0x9ed8f6);
+const DUSK_SKY = new THREE.Color(0x4b477e);
+const NIGHT_SKY = new THREE.Color(0x0c1b33);
 
-const DAWN_SUN = new THREE.Color(0xffb478);
-const NOON_SUN = new THREE.Color(0xfff6e5);
-const DUSK_SUN = new THREE.Color(0xff8c52);
-const NIGHT_SUN = new THREE.Color(0x7ca2d6);
+const DAWN_SUN = new THREE.Color(0xffbd7a);
+const NOON_SUN = new THREE.Color(0xfff7e6);
+const DUSK_SUN = new THREE.Color(0xff9b54);
+const NIGHT_SUN = new THREE.Color(0x56d8c8);
+
+const CAMERA_VIEW_ORDER: CameraViewMode[] = [
+  'normal',
+  'inside',
+  'chase',
+  'hood',
+  'side',
+  'topdown',
+];
 
 export interface EngineCallbacks {
   onHudUpdate: (snapshot: HudSnapshot) => void;
@@ -41,6 +58,7 @@ export interface EngineCallbacks {
   onPauseRequested: () => void;
   onMuteToggled: (muted: boolean) => void;
   onStartRequested: () => void;
+  onCameraViewChanged?: (view: CameraViewMode) => void;
 }
 
 export class FrostlineEngine {
@@ -48,7 +66,8 @@ export class FrostlineEngine {
   private readonly callbacks: EngineCallbacks;
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene: THREE.Scene;
-  private readonly camera: THREE.OrthographicCamera;
+  private readonly orthoCamera: THREE.OrthographicCamera;
+  private readonly perspCamera: THREE.PerspectiveCamera;
   private readonly isSoftwareGl: boolean;
   private readonly textures: ProceduralTextures;
   private readonly audio: FrostlineAudioEngine;
@@ -65,9 +84,15 @@ export class FrostlineEngine {
   private currentStage: StageConfig = STAGES[0];
   private upgrades: UpgradeLevels;
   private stats: ComputedTruckStats;
+  private selectedPaint: PaintLiveryId = 'hearth-gold';
+  private settings: GameSettings = { ...DEFAULT_SETTINGS };
   private truckRig: SnowplowRig | null = null;
   private snowField: DeformableSnowField | null = null;
   private villageProps: VillagePropsBundle | null = null;
+  private readonly auroraGeo: THREE.PlaneGeometry;
+  private readonly auroraMat: THREE.ShaderMaterial;
+  private readonly auroraMesh: THREE.Mesh;
+  private contextLost = false;
 
   // Simulation State
   private screen: GameScreen = 'title';
@@ -99,10 +124,19 @@ export class FrostlineEngine {
   private wheelSpin = 0;
   private beaconAngle = 0;
 
-  // Camera Damping
+  // Camera Damping & Multi-View Rig
   private camTargetX = 0;
   private camTargetZ = 0;
   private camFrustum = 25;
+  private perspPosX = 0;
+  private perspPosY = 4;
+  private perspPosZ = 22;
+  private perspLookX = 0;
+  private perspLookY = 1;
+  private perspLookZ = 10;
+  private perspFov = 64;
+  private chaseHeading = Math.PI;
+  private snapPerspOnNextFrame = true;
 
   // Shift Progress, Score & Combos
   private elapsedSec = 0;
@@ -133,13 +167,18 @@ export class FrostlineEngine {
     initialSnowBucks: number,
     initialMuted: boolean,
     callbacks: EngineCallbacks,
+    initialSettings: GameSettings = DEFAULT_SETTINGS,
+    initialPaint: PaintLiveryId = 'hearth-gold',
   ) {
     this.container = container;
     this.callbacks = callbacks;
     this.upgrades = { ...initialUpgrades };
     this.stats = computeTruckStats(this.upgrades);
+    this.selectedPaint = initialPaint;
     this.snowBucksBank = initialSnowBucks;
     this.audio = new FrostlineAudioEngine(initialMuted);
+    this.settings = { ...initialSettings };
+    this.audio.setEngineVroomMode(this.settings.engineVroom);
 
     // 1. Software WebGL probe
     this.isSoftwareGl = (() => {
@@ -180,11 +219,11 @@ export class FrostlineEngine {
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     pmrem.dispose();
 
-    // 4. Isometric OrthographicCamera
+    // 4. Dual Camera Rig (Isometric/Overhead Orthographic + Cockpit/Chase/Hood/Side Perspective)
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
     const aspect = width / Math.max(1, height);
-    this.camera = new THREE.OrthographicCamera(
+    this.orthoCamera = new THREE.OrthographicCamera(
       (-this.camFrustum * aspect) / 2,
       (this.camFrustum * aspect) / 2,
       this.camFrustum / 2,
@@ -192,8 +231,12 @@ export class FrostlineEngine {
       0.1,
       200,
     );
-    this.camera.position.set(24, 22, 24);
-    this.camera.lookAt(0, 0, 0);
+    this.orthoCamera.position.set(24, 22, 24);
+    this.orthoCamera.lookAt(0, 0, 0);
+
+    this.perspCamera = new THREE.PerspectiveCamera(64, aspect, 0.14, 220);
+    this.perspCamera.position.set(0, 4, 22);
+    this.perspCamera.lookAt(0, 1, 10);
 
     // 5. Balanced 3-Point Warm/Cool Studio Rig (1 shadow caster)
     this.hemiLight = new THREE.HemisphereLight(0xd8ecff, 0x5c6f8a, 0.85);
@@ -225,20 +268,74 @@ export class FrostlineEngine {
     this.particles = new SnowParticleSystem();
     this.scene.add(this.particles.group);
     this.bladeTrail = new BladeTrailSystem();
+    this.bladeTrail.setTrailMode(this.settings.bladeTrail);
     this.scene.add(this.bladeTrail.mesh);
+
+    // 6b. Northern Lights Aurora Sky Curtain (Vibrant Aurora Teal + Alpine Cyan + Starlight Violet)
+    this.auroraGeo = new THREE.PlaneGeometry(46, 11, 48, 8);
+    this.auroraMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uIntensity: { value: 0.45 },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        uniform float uTime;
+        void main() {
+          vUv = uv;
+          vec3 pos = position;
+          pos.z += sin(pos.x * 0.22 + uTime * 0.45) * 1.6 + cos(pos.x * 0.48 - uTime * 0.3) * 0.7;
+          pos.y += sin(pos.x * 0.18 - uTime * 0.35) * 0.65;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+        }
+      `,
+      fragmentShader: `
+        varying vec2 vUv;
+        uniform float uTime;
+        uniform float uIntensity;
+        void main() {
+          float wave1 = sin(vUv.x * 11.0 + uTime * 0.55) * 0.5 + 0.5;
+          float wave2 = cos(vUv.x * 19.0 - uTime * 0.42) * 0.5 + 0.5;
+          float ribbon = pow(wave1 * 0.65 + wave2 * 0.35, 1.35);
+          float edgeX = smoothstep(0.0, 0.22, vUv.x) * smoothstep(1.0, 0.78, vUv.x);
+          float edgeY = smoothstep(0.0, 0.35, vUv.y) * smoothstep(1.0, 0.45, vUv.y);
+          float alpha = ribbon * edgeX * edgeY * uIntensity;
+          vec3 auroraTeal = vec3(0.18, 0.85, 0.75);
+          vec3 alpineCyan = vec3(0.22, 0.74, 0.97);
+          vec3 starViolet = vec3(0.51, 0.55, 0.97);
+          vec3 hearthGold = vec3(0.98, 0.75, 0.28);
+          vec3 col = mix(auroraTeal, alpineCyan, vUv.y);
+          col = mix(col, starViolet, pow(wave2, 2.0) * 0.48);
+          col = mix(col, hearthGold, smoothstep(0.75, 1.0, wave1) * 0.18);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      fog: false,
+    });
+    this.auroraMesh = new THREE.Mesh(this.auroraGeo, this.auroraMat);
+    this.auroraMesh.rotation.y = Math.PI / 4;
+    this.auroraMesh.position.set(-10, 9.5, -10);
+    this.auroraMesh.frustumCulled = false;
+    this.scene.add(this.auroraMesh);
 
     // 7. Build Initial Stage & Truck
     this.loadStage(0, false);
 
     if (!this.isSoftwareGl) {
-      this.renderer.compile(this.scene, this.camera);
+      this.renderer.compile(this.scene, this.orthoCamera);
     }
 
-    // 8. Bind Events
+    // 8. Bind Events & WebGL Context Guard
     window.addEventListener('resize', this.handleResize);
     window.addEventListener('keydown', this.handleKeyDown);
     window.addEventListener('keyup', this.handleKeyUp);
     window.addEventListener('blur', this.handleBlur);
+    this.renderer.domElement.addEventListener('webglcontextlost', this.handleContextLost);
+    this.renderer.domElement.addEventListener('webglcontextrestored', this.handleContextRestored);
 
     this.lastTimeMs = performance.now();
     this.scheduleNextFrame();
@@ -252,10 +349,20 @@ export class FrostlineEngine {
     if (screen !== 'playing') {
       this.held.clear();
     }
+    this.syncRigCabMode();
   }
 
   public setSnowBucks(bucks: number): void {
-    this.snowBucksBank = bucks;
+    if (this.snowBucksBank !== bucks) {
+      this.snowBucksBank = bucks;
+      this.emitHudSnapshot();
+    }
+  }
+
+  public spendShiftEarnings(amount: number): void {
+    if (amount <= 0) return;
+    this.shiftEarnings = Math.max(0, this.shiftEarnings - amount);
+    this.emitHudSnapshot();
   }
 
   public setMuted(muted: boolean): void {
@@ -271,11 +378,71 @@ export class FrostlineEngine {
     this.emitHudSnapshot();
   }
 
+  public setTimeOfDay(timeOfDay: number): void {
+    this.timeOfDay = ((timeOfDay % 1.0) + 1.0) % 1.0;
+    this.emitHudSnapshot();
+  }
+
+  public applySettings(newSettings: GameSettings): void {
+    const viewChanged = this.settings.cameraView !== newSettings.cameraView;
+    this.settings = { ...newSettings };
+    this.audio.setEngineVroomMode(this.settings.engineVroom);
+    this.bladeTrail.setTrailMode(this.settings.bladeTrail);
+    if (!this.settings.showCallouts) {
+      this.callouts = [];
+    }
+    if (viewChanged) {
+      this.snapPerspOnNextFrame = true;
+    }
+    this.syncRigCabMode();
+    this.emitHudSnapshot();
+  }
+
+  public setCameraView(view: CameraViewMode): void {
+    if (this.settings.cameraView === view) return;
+    this.settings = { ...this.settings, cameraView: view };
+    this.snapPerspOnNextFrame = true;
+    this.syncRigCabMode();
+    this.emitHudSnapshot();
+  }
+
+  public cycleCameraView(): CameraViewMode {
+    const idx = CAMERA_VIEW_ORDER.indexOf(this.settings.cameraView);
+    const next = CAMERA_VIEW_ORDER[(idx + 1) % CAMERA_VIEW_ORDER.length];
+    this.setCameraView(next);
+    return next;
+  }
+
+  private isInsideViewActive(): boolean {
+    return (
+      this.settings.cameraView === 'inside' &&
+      (this.screen === 'playing' || this.screen === 'paused')
+    );
+  }
+
+  private syncRigCabMode(): void {
+    this.truckRig?.setInsideCabMode(this.isInsideViewActive());
+  }
+
+  private getActiveCamera(): THREE.Camera {
+    if (this.screen === 'title' || this.screen === 'garage') {
+      return this.orthoCamera;
+    }
+    const view = this.settings.cameraView;
+    return view === 'normal' || view === 'topdown' ? this.orthoCamera : this.perspCamera;
+  }
+
   public applyUpgrades(newUpgrades: UpgradeLevels): void {
     this.upgrades = { ...newUpgrades };
     this.stats = computeTruckStats(this.upgrades);
     this.rebuildTruckRig();
     this.audio.playUpgradePurchase();
+  }
+
+  public setPaintLivery(paintId: PaintLiveryId): void {
+    if (this.selectedPaint === paintId) return;
+    this.selectedPaint = paintId;
+    this.rebuildTruckRig();
   }
 
   public loadStage(stageIndex: number, startPlaying: boolean): void {
@@ -343,9 +510,13 @@ export class FrostlineEngine {
 
     this.camTargetX = this.truckX;
     this.camTargetZ = this.truckZ;
+    this.chaseHeading = this.heading;
+    this.snapPerspOnNextFrame = true;
 
     if (startPlaying) {
       this.setScreen('playing');
+    } else {
+      this.syncRigCabMode();
     }
     this.emitHudSnapshot();
   }
@@ -355,9 +526,15 @@ export class FrostlineEngine {
       this.scene.remove(this.truckRig.root);
       this.truckRig.dispose();
     }
-    this.truckRig = buildSnowplowTruck(this.upgrades, this.textures, !this.isSoftwareGl);
+    this.truckRig = buildSnowplowTruck(
+      this.upgrades,
+      this.textures,
+      !this.isSoftwareGl,
+      getPaintLivery(this.selectedPaint),
+    );
     this.truckRig.root.position.set(this.truckX, 0, this.truckZ);
     this.truckRig.root.rotation.y = this.heading;
+    this.syncRigCabMode();
     this.scene.add(this.truckRig.root);
   }
 
@@ -411,15 +588,32 @@ export class FrostlineEngine {
 
   private updateCameraProjection(width: number, height: number): void {
     const aspect = width / Math.max(1, height);
-    this.camera.left = (-this.camFrustum * aspect) / 2;
-    this.camera.right = (this.camFrustum * aspect) / 2;
-    this.camera.top = this.camFrustum / 2;
-    this.camera.bottom = -this.camFrustum / 2;
-    this.camera.updateProjectionMatrix();
+    this.orthoCamera.left = (-this.camFrustum * aspect) / 2;
+    this.orthoCamera.right = (this.camFrustum * aspect) / 2;
+    this.orthoCamera.top = this.camFrustum / 2;
+    this.orthoCamera.bottom = -this.camFrustum / 2;
+    this.orthoCamera.updateProjectionMatrix();
+
+    this.perspCamera.aspect = aspect;
+    this.perspCamera.fov = this.perspFov;
+    this.perspCamera.updateProjectionMatrix();
   }
 
+  private handleContextLost = (e: Event): void => {
+    e.preventDefault();
+    this.contextLost = true;
+    cancelAnimationFrame(this.frameId);
+    clearTimeout(this.frameId);
+  };
+
+  private handleContextRestored = (): void => {
+    this.contextLost = false;
+    this.lastTimeMs = performance.now();
+    this.scheduleNextFrame();
+  };
+
   private scheduleNextFrame(): void {
-    if (this.isDisposed) return;
+    if (this.isDisposed || this.contextLost) return;
     if (this.isSoftwareGl) {
       this.afterDraw(this.tick);
     } else {
@@ -436,7 +630,7 @@ export class FrostlineEngine {
     const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     gl.flush();
     const poll = () => {
-      if (this.isDisposed) return;
+      if (this.isDisposed || this.contextLost) return;
       const state = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
       if (state === gl.UNSIGNALED) {
         this.frameId = window.setTimeout(poll, 5);
@@ -449,7 +643,7 @@ export class FrostlineEngine {
   }
 
   private tick = (): void => {
-    if (this.isDisposed) return;
+    if (this.isDisposed || this.contextLost) return;
     const now = performance.now();
     const rawDt = (now - this.lastTimeMs) / 1000;
     this.lastTimeMs = now;
@@ -457,7 +651,7 @@ export class FrostlineEngine {
 
     this.processEdgeInputs();
     this.stepSimulation(dt);
-    this.renderer.render(this.scene, this.camera);
+    this.renderer.render(this.scene, this.getActiveCamera());
 
     this.scheduleNextFrame();
   };
@@ -478,6 +672,10 @@ export class FrostlineEngine {
     if (this.screen === 'playing' && this.justPressed.has('KeyT')) {
       this.advanceTimeOfDayManual();
     }
+    if (this.screen === 'playing' && (this.justPressed.has('KeyC') || this.justPressed.has('KeyV'))) {
+      const nextView = this.cycleCameraView();
+      this.callbacks.onCameraViewChanged?.(nextView);
+    }
     this.justPressed.clear();
   }
 
@@ -491,8 +689,8 @@ export class FrostlineEngine {
       simDt = dt * 0.12;
     }
 
-    // Dynamic Day-Night Cycle (advances gently on title & playing)
-    if (this.screen === 'playing' || this.screen === 'title') {
+    // Dynamic Day-Night Cycle (advances gently on title & playing when enabled)
+    if (this.settings.autoCycleTime && (this.screen === 'playing' || this.screen === 'title')) {
       const speedMult = this.screen === 'title' ? 0.55 : 1.0;
       this.timeOfDay = (this.timeOfDay + this.currentStage.dayCycleSpeed * speedMult * dt) % 1.0;
     }
@@ -628,7 +826,14 @@ export class FrostlineEngine {
     const speedFactor = Math.min(1, Math.hypot(this.vx, this.vz) / 3.5);
     const reverseSign = vForward >= -0.3 ? 1 : -1;
     const driftTurnMult = isDrifting ? 1.32 : 1.0;
-    this.heading += steerInput * this.stats.turnSpeed * driftTurnMult * speedFactor * reverseSign * dt;
+    const steerScale =
+      this.settings.steering === 'relaxed'
+        ? 0.78
+        : this.settings.steering === 'sharp'
+          ? 1.28
+          : 1.0;
+    this.heading +=
+      steerInput * this.stats.turnSpeed * steerScale * driftTurnMult * speedFactor * reverseSign * dt;
 
     // Recompute basis after turn
     const newFwdX = -Math.sin(this.heading);
@@ -815,6 +1020,7 @@ export class FrostlineEngine {
       for (const p of this.truckRig.frontSteerPivots) {
         p.rotation.y = this.steerVisual;
       }
+      this.truckRig.steeringWheelPivot.rotation.z = this.steerVisual * 1.9;
 
       this.beaconAngle += dt * 7.5;
       this.truckRig.beaconMat.emissiveIntensity = 1.0 + Math.sin(this.beaconAngle) * 0.8;
@@ -890,12 +1096,15 @@ export class FrostlineEngine {
 
     this.emitHudSnapshot();
 
+    const clearTimeMs = Math.max(500, Math.round(this.elapsedSec * 1000));
+
     this.callbacks.onStageComplete({
       stageId: this.currentStage.id,
       stageIndex: this.currentStage.index,
       stageName: this.currentStage.name,
       clearedPct: Math.round(clearedPct),
       elapsedSec: Math.round(this.elapsedSec),
+      clearTimeMs,
       shiftScore: this.shiftScore,
       baseEarnings,
       comboBonus,
@@ -953,8 +1162,11 @@ export class FrostlineEngine {
     this.hemiLight.groundColor.copy(_hemiGroundColor);
     this.hemiLight.intensity = 0.48 + daylight * 0.48;
 
-    // Nightfall warmth (cabins, streetlamps, plow headlights)
+    // Nightfall warmth (cabins, streetlamps, plow headlights) & Aurora Curtain intensity
     const nightFactor = THREE.MathUtils.clamp(1 - daylight * 1.18, 0, 1);
+    this.auroraMat.uniforms.uTime.value = this.totalTimeSec;
+    this.auroraMat.uniforms.uIntensity.value = 0.14 + nightFactor * 0.44;
+    this.auroraMesh.position.set(this.camTargetX - 12, 12.2, this.camTargetZ - 12);
 
     if (this.villageProps) {
       for (const m of this.villageProps.windowMaterials) {
@@ -978,10 +1190,17 @@ export class FrostlineEngine {
         nightFactor * Math.min(0.24, 0.08 * beamStrength);
     }
 
-    // Dynamic snowfall intensity swells during dusk/night squalls
+    // Dynamic snowfall intensity swells during dusk/night squalls and honors user weather setting
+    const snowScale =
+      this.settings.snowfall === 'flurry'
+        ? 0.52
+        : this.settings.snowfall === 'blizzard'
+          ? 1.5
+          : 1.0;
     this.snowfallIntensity = THREE.MathUtils.clamp(
-      this.currentStage.baseSnowfall + nightFactor * 0.34 + Math.sin(this.totalTimeSec * 0.18) * 0.1,
-      0.2,
+      (this.currentStage.baseSnowfall + nightFactor * 0.34 + Math.sin(this.totalTimeSec * 0.18) * 0.1) *
+        snowScale,
+      0.12,
       1.0,
     );
   }
@@ -990,34 +1209,39 @@ export class FrostlineEngine {
     let desiredX = this.truckX;
     let desiredZ = this.truckZ;
     let desiredFrustum = 24;
+    const zoomOffset =
+      this.settings.cameraZoom === 'close' ? -4.5 : this.settings.cameraZoom === 'wide' ? 5.5 : 0;
+    const zoomScale =
+      this.settings.cameraZoom === 'close' ? 0.84 : this.settings.cameraZoom === 'wide' ? 1.24 : 1.0;
+
+    const activeView: CameraViewMode =
+      this.screen === 'title' || this.screen === 'garage' ? 'normal' : this.settings.cameraView;
 
     if (this.screen === 'title') {
       // Slow atmospheric diorama pan over the snow-covered village
       desiredX = Math.sin(this.totalTimeSec * 0.14) * 7.5;
       desiredZ = Math.cos(this.totalTimeSec * 0.14) * 7.5;
-      desiredFrustum = 27;
+      desiredFrustum = 27 + zoomOffset;
     } else if (this.screen === 'garage') {
       // Frame the plow rig cleanly while keeping viewport calm behind modal
       desiredX = this.truckX;
       desiredZ = this.truckZ;
       desiredFrustum = 12.5;
+    } else if (activeView === 'topdown') {
+      desiredX = this.truckX + this.vx * 0.18;
+      desiredZ = this.truckZ + this.vz * 0.18;
+      desiredFrustum = 30.5 + zoomOffset + (Math.abs(this.forwardSpeed) / 24) * 2.5;
     } else {
       // Lead camera slightly in front of high-speed truck motion
       desiredX = this.truckX + this.vx * 0.25;
       desiredZ = this.truckZ + this.vz * 0.25;
-      desiredFrustum = 23.5 + (Math.abs(this.forwardSpeed) / 24) * 2.8;
+      desiredFrustum = 23.5 + zoomOffset + (Math.abs(this.forwardSpeed) / 24) * 2.8;
     }
 
     this.camTargetX = THREE.MathUtils.damp(this.camTargetX, desiredX, 6.5, dt);
     this.camTargetZ = THREE.MathUtils.damp(this.camTargetZ, desiredZ, 6.5, dt);
     const prevFrustum = this.camFrustum;
     this.camFrustum = THREE.MathUtils.damp(this.camFrustum, desiredFrustum, 5.0, dt);
-
-    if (Math.abs(this.camFrustum - prevFrustum) > 0.01) {
-      const width = this.container.clientWidth || window.innerWidth;
-      const height = this.container.clientHeight || window.innerHeight;
-      this.updateCameraProjection(width, height);
-    }
 
     // Camera Shake decay
     let shakeX = 0;
@@ -1030,13 +1254,127 @@ export class FrostlineEngine {
       this.shakeIntensity = 0;
     }
 
-    // Classic elevated isometric angle
-    this.camera.position.set(
-      this.camTargetX + 26 + shakeX,
-      24 + shakeY,
-      this.camTargetZ + 26,
-    );
-    this.camera.lookAt(this.camTargetX + shakeX * 0.3, 0.5, this.camTargetZ);
+    if (activeView === 'normal') {
+      this.orthoCamera.position.set(
+        this.camTargetX + 26 + shakeX,
+        24 + shakeY,
+        this.camTargetZ + 26,
+      );
+      this.orthoCamera.lookAt(this.camTargetX + shakeX * 0.3, 0.5, this.camTargetZ);
+    } else if (activeView === 'topdown') {
+      this.orthoCamera.position.set(
+        this.camTargetX + shakeX,
+        42 + shakeY,
+        this.camTargetZ + 4.5,
+      );
+      this.orthoCamera.lookAt(this.camTargetX + shakeX * 0.2, 0.2, this.camTargetZ);
+    } else {
+      // Smoothly track truck heading for 3rd-person Chase and Quarter views
+      const angleDiff = Math.atan2(
+        Math.sin(this.heading - this.chaseHeading),
+        Math.cos(this.heading - this.chaseHeading),
+      );
+      this.chaseHeading += angleDiff * (1 - Math.exp(-5.5 * dt));
+
+      const rigHeading = this.heading + this.driftAngle;
+      const fwdX = -Math.sin(rigHeading);
+      const fwdZ = -Math.cos(rigHeading);
+
+      const chaseFwdX = -Math.sin(this.chaseHeading);
+      const chaseFwdZ = -Math.cos(this.chaseHeading);
+      const chaseRightX = Math.cos(this.chaseHeading);
+      const chaseRightZ = -Math.sin(this.chaseHeading);
+
+      const speedBoost = Math.abs(this.forwardSpeed) / 24;
+      let targetPosX = this.truckX;
+      let targetPosY = 3;
+      let targetPosZ = this.truckZ;
+      let targetLookX = this.truckX;
+      let targetLookY = 1;
+      let targetLookZ = this.truckZ;
+      let targetFov = 64;
+      let posDamp = 9;
+      let lookDamp = 12;
+
+      if (activeView === 'inside') {
+        targetPosX = this.truckX - fwdX * 0.08 + shakeX * 0.15;
+        targetPosY = 1.65 + shakeY * 0.18;
+        targetPosZ = this.truckZ - fwdZ * 0.08;
+        targetLookX = this.truckX + fwdX * 9.0;
+        targetLookY = 1.24 - this.suspPitch * 3.5;
+        targetLookZ = this.truckZ + fwdZ * 9.0;
+        targetFov = 68 + speedBoost * 5;
+        posDamp = 40;
+        lookDamp = 40;
+      } else if (activeView === 'hood') {
+        targetPosX = this.truckX + fwdX * 0.45 + shakeX * 0.18;
+        targetPosY = 1.72 + shakeY * 0.2;
+        targetPosZ = this.truckZ + fwdZ * 0.45;
+        targetLookX = this.truckX + fwdX * 10.5;
+        targetLookY = 0.78 - this.suspPitch * 2.5;
+        targetLookZ = this.truckZ + fwdZ * 10.5;
+        targetFov = 70 + speedBoost * 6;
+        posDamp = 40;
+        lookDamp = 40;
+      } else if (activeView === 'chase') {
+        targetPosX = this.truckX - chaseFwdX * (6.8 * zoomScale) + shakeX * 0.4;
+        targetPosY = 3.45 * zoomScale + shakeY * 0.35;
+        targetPosZ = this.truckZ - chaseFwdZ * (6.8 * zoomScale);
+        targetLookX = this.truckX + chaseFwdX * 4.5;
+        targetLookY = 1.15;
+        targetLookZ = this.truckZ + chaseFwdZ * 4.5;
+        targetFov = 62 + speedBoost * 9;
+        posDamp = 8.5;
+        lookDamp = 11;
+      } else {
+        // 'side' Quarter Hero View
+        targetPosX =
+          this.truckX +
+          (-chaseFwdX * 5.2 + chaseRightX * 4.3) * zoomScale +
+          shakeX * 0.35;
+        targetPosY = 2.4 * zoomScale + shakeY * 0.3;
+        targetPosZ =
+          this.truckZ +
+          (-chaseFwdZ * 5.2 + chaseRightZ * 4.3) * zoomScale;
+        targetLookX = this.truckX + chaseFwdX * 1.4;
+        targetLookY = 1.05;
+        targetLookZ = this.truckZ + chaseFwdZ * 1.4;
+        targetFov = 58 + speedBoost * 6;
+        posDamp = 8.5;
+        lookDamp = 11;
+      }
+
+      if (this.snapPerspOnNextFrame || activeView === 'inside' || activeView === 'hood') {
+        this.perspPosX = targetPosX;
+        this.perspPosY = targetPosY;
+        this.perspPosZ = targetPosZ;
+        this.perspLookX = targetLookX;
+        this.perspLookY = targetLookY;
+        this.perspLookZ = targetLookZ;
+        this.perspFov = targetFov;
+        this.snapPerspOnNextFrame = false;
+      } else {
+        this.perspPosX = THREE.MathUtils.damp(this.perspPosX, targetPosX, posDamp, dt);
+        this.perspPosY = THREE.MathUtils.damp(this.perspPosY, targetPosY, posDamp, dt);
+        this.perspPosZ = THREE.MathUtils.damp(this.perspPosZ, targetPosZ, posDamp, dt);
+        this.perspLookX = THREE.MathUtils.damp(this.perspLookX, targetLookX, lookDamp, dt);
+        this.perspLookY = THREE.MathUtils.damp(this.perspLookY, targetLookY, lookDamp, dt);
+        this.perspLookZ = THREE.MathUtils.damp(this.perspLookZ, targetLookZ, lookDamp, dt);
+        this.perspFov = THREE.MathUtils.damp(this.perspFov, targetFov, 6, dt);
+      }
+
+      this.perspCamera.position.set(this.perspPosX, this.perspPosY, this.perspPosZ);
+      this.perspCamera.lookAt(this.perspLookX, this.perspLookY, this.perspLookZ);
+    }
+
+    if (
+      Math.abs(this.camFrustum - prevFrustum) > 0.01 ||
+      Math.abs(this.perspCamera.fov - this.perspFov) > 0.05
+    ) {
+      const width = this.container.clientWidth || window.innerWidth;
+      const height = this.container.clientHeight || window.innerHeight;
+      this.updateCameraProjection(width, height);
+    }
   }
 
   private addCallout(
@@ -1047,6 +1385,7 @@ export class FrostlineEngine {
     color: string,
     subtext?: string,
   ): void {
+    if (!this.settings.showCallouts) return;
     this.callouts.push({
       id: this.calloutSeq++,
       text,
@@ -1071,10 +1410,13 @@ export class FrostlineEngine {
   private emitHudSnapshot(): void {
     const width = this.container.clientWidth || window.innerWidth;
     const height = this.container.clientHeight || window.innerHeight;
+    const activeCam = this.getActiveCamera();
 
-    const projectedCallouts: FloatingCallout[] = this.callouts.map((c) => {
-      _projVec.set(c.wx, c.wy, c.wz).project(this.camera);
-      return {
+    const projectedCallouts: FloatingCallout[] = [];
+    for (const c of this.callouts) {
+      _projVec.set(c.wx, c.wy, c.wz).project(activeCam);
+      if (_projVec.z > 1 || _projVec.z < -1) continue;
+      projectedCallouts.push({
         id: c.id,
         text: c.text,
         subtext: c.subtext,
@@ -1082,8 +1424,8 @@ export class FrostlineEngine {
         screenY: ((-_projVec.y + 1) / 2) * height,
         color: c.color,
         age: c.age,
-      };
-    });
+      });
+    }
 
     const dw = this.snowField ? this.snowField.getDrivewayStats() : { cleared: 0, total: 0 };
 
@@ -1109,6 +1451,7 @@ export class FrostlineEngine {
       elapsedSec: Math.round(this.elapsedSec),
       drivewaysCleared: dw.cleared,
       drivewaysTotal: dw.total,
+      cameraView: this.settings.cameraView,
       callouts: projectedCallouts,
     });
   }
@@ -1122,10 +1465,14 @@ export class FrostlineEngine {
     window.removeEventListener('keydown', this.handleKeyDown);
     window.removeEventListener('keyup', this.handleKeyUp);
     window.removeEventListener('blur', this.handleBlur);
+    this.renderer.domElement.removeEventListener('webglcontextlost', this.handleContextLost);
+    this.renderer.domElement.removeEventListener('webglcontextrestored', this.handleContextRestored);
 
     this.audio.dispose();
     this.particles.dispose();
     this.bladeTrail.dispose();
+    this.auroraGeo.dispose();
+    this.auroraMat.dispose();
     this.truckRig?.dispose();
     this.snowField?.dispose();
     this.villageProps?.dispose();

@@ -1,11 +1,14 @@
 import * as THREE from 'three';
 import { ProceduralTextures } from './materials';
-import { UpgradeLevels } from './types';
+import { PaintLiveryDef, UpgradeLevels } from './types';
 
 export interface SnowplowRig {
   root: THREE.Group;
   bodyGroup: THREE.Group;
   bladeGroup: THREE.Group;
+  exteriorCabGroup: THREE.Group;
+  interiorCabGroup: THREE.Group;
+  steeringWheelPivot: THREE.Group;
   beaconMat: THREE.MeshStandardMaterial;
   beaconLight: THREE.PointLight;
   headlightMat: THREE.MeshStandardMaterial;
@@ -16,6 +19,7 @@ export interface SnowplowRig {
   wheels: THREE.Mesh[];
   frontSteerPivots: THREE.Group[];
   turboGlowMat: THREE.MeshStandardMaterial;
+  setInsideCabMode: (inside: boolean) => void;
   dispose: () => void;
 }
 
@@ -102,9 +106,14 @@ export function buildSnowplowTruck(
   upgrades: UpgradeLevels,
   textures: ProceduralTextures,
   enableShadows: boolean,
+  paint?: PaintLiveryDef,
 ): SnowplowRig {
   const root = new THREE.Group();
   const bodyGroup = new THREE.Group();
+  const exteriorCabGroup = new THREE.Group();
+  const interiorCabGroup = new THREE.Group();
+  interiorCabGroup.visible = false;
+  bodyGroup.add(exteriorCabGroup, interiorCabGroup);
   root.add(bodyGroup);
 
   const disposables: { dispose: () => void }[] = [];
@@ -116,27 +125,38 @@ export function buildSnowplowTruck(
   // Clearcoated automotive cab paint & PBR steel/rubber contrast
   const cabPaintMat = track(
     new THREE.MeshPhysicalMaterial({
-      color: 0xe25f1e,
-      roughness: 0.26,
-      metalness: 0.22,
-      clearcoat: 0.72,
-      clearcoatRoughness: 0.18,
+      color: new THREE.Color(paint?.bodyHex ?? '#f59e0b'),
+      roughness: paint?.roughness ?? 0.26,
+      metalness: paint?.metalness ?? 0.28,
+      clearcoat: 0.85,
+      clearcoatRoughness: 0.14,
+      envMapIntensity: 1.15,
+    }),
+  );
+  const accentTrimMat = track(
+    new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(paint?.accentHex ?? '#fef3c7'),
+      emissive: new THREE.Color(paint?.accentHex ?? '#fef3c7'),
+      emissiveIntensity: 0.16,
+      roughness: 0.22,
+      metalness: 0.68,
+      clearcoat: 0.75,
     }),
   );
   const chassisMat = track(
     new THREE.MeshStandardMaterial({
-      color: 0x202733,
-      roughness: 0.72,
-      metalness: 0.58,
+      color: 0x1e293b,
+      roughness: 0.7,
+      metalness: 0.6,
     }),
   );
   const steelBladeMat = track(
     new THREE.MeshPhysicalMaterial({
-      color: 0xf4b41a,
-      roughness: 0.3,
-      metalness: 0.48,
-      clearcoat: 0.4,
-      clearcoatRoughness: 0.28,
+      color: 0xfbbf24,
+      roughness: 0.28,
+      metalness: 0.5,
+      clearcoat: 0.5,
+      clearcoatRoughness: 0.22,
     }),
   );
   const darkSteelMat = track(
@@ -261,29 +281,126 @@ export function buildSnowplowTruck(
     bodyGroup.add(mArm, mHead);
   }
 
-  // 3. Main Cab & Roof
+  // 3. Main Cab, Accent Stripe & Roof (placed in exteriorCabGroup so first-person cab view is unobstructed)
   const cabGeo = track(new THREE.BoxGeometry(1.76, 0.96, 1.28));
   const cab = new THREE.Mesh(cabGeo, cabPaintMat);
   cab.position.set(0, 1.44, -0.05);
   cab.castShadow = enableShadows;
-  bodyGroup.add(cab);
+  exteriorCabGroup.add(cab);
+
+  const stripeGeo = track(new THREE.BoxGeometry(1.8, 0.1, 1.22));
+  const stripe = new THREE.Mesh(stripeGeo, accentTrimMat);
+  stripe.position.set(0, 1.15, -0.05);
+  exteriorCabGroup.add(stripe);
 
   const roofGeo = track(new THREE.BoxGeometry(1.88, 0.14, 1.38));
   const roof = new THREE.Mesh(roofGeo, cabPaintMat);
   roof.position.set(0, 1.96, -0.05);
   roof.castShadow = enableShadows;
-  bodyGroup.add(roof);
+  exteriorCabGroup.add(roof);
 
   // 4. Warm Windshield & Side Windows
   const windshieldGeo = track(new THREE.BoxGeometry(1.48, 0.52, 0.1));
   const windshield = new THREE.Mesh(windshieldGeo, glassMat);
   windshield.position.set(0, 1.54, -0.68);
-  bodyGroup.add(windshield);
+  exteriorCabGroup.add(windshield);
 
   const sideWinGeo = track(new THREE.BoxGeometry(1.8, 0.44, 0.84));
   const sideWin = new THREE.Mesh(sideWinGeo, glassMat);
   sideWin.position.set(0, 1.56, -0.02);
-  bodyGroup.add(sideWin);
+  exteriorCabGroup.add(sideWin);
+
+  // 4b. Detailed First-Person Cab Cockpit Interior (visible only in 'inside' camera mode)
+  const dashMat = track(
+    new THREE.MeshStandardMaterial({
+      color: 0x111827,
+      roughness: 0.82,
+      metalness: 0.18,
+    }),
+  );
+  const speedDialMat = track(
+    new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0ea5e9,
+      emissiveIntensity: 1.15,
+      roughness: 0.25,
+    }),
+  );
+  const turboDialMat = track(
+    new THREE.MeshStandardMaterial({
+      color: 0xfbbf24,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 1.15,
+      roughness: 0.25,
+    }),
+  );
+
+  const pillarGeo = track(new THREE.BoxGeometry(0.11, 0.72, 0.12));
+  const pillarL = new THREE.Mesh(pillarGeo, cabPaintMat);
+  pillarL.position.set(-0.82, 1.58, -0.62);
+  const pillarR = new THREE.Mesh(pillarGeo, cabPaintMat);
+  pillarR.position.set(0.82, 1.58, -0.62);
+  const visorHeaderGeo = track(new THREE.BoxGeometry(1.76, 0.14, 0.18));
+  const visorHeader = new THREE.Mesh(visorHeaderGeo, cabPaintMat);
+  visorHeader.position.set(0, 1.93, -0.62);
+
+  const dashBoardGeo = track(new THREE.BoxGeometry(1.62, 0.28, 0.42));
+  const dashBoard = new THREE.Mesh(dashBoardGeo, dashMat);
+  dashBoard.position.set(0, 1.24, -0.48);
+
+  const binnacleGeo = track(new THREE.BoxGeometry(0.64, 0.18, 0.18));
+  const binnacle = new THREE.Mesh(binnacleGeo, dashMat);
+  binnacle.position.set(0, 1.43, -0.43);
+
+  const dialGeo = track(new THREE.CylinderGeometry(0.062, 0.062, 0.025, 16));
+  dialGeo.rotateX(Math.PI / 2);
+  const speedDial = new THREE.Mesh(dialGeo, speedDialMat);
+  speedDial.position.set(-0.14, 1.44, -0.34);
+  const turboDial = new THREE.Mesh(dialGeo, turboDialMat);
+  turboDial.position.set(0.14, 1.44, -0.34);
+
+  const colGeo = track(new THREE.CylinderGeometry(0.042, 0.05, 0.28, 10));
+  colGeo.rotateX(Math.PI / 2 - 0.4);
+  const steerCol = new THREE.Mesh(colGeo, darkSteelMat);
+  steerCol.position.set(0, 1.36, -0.35);
+
+  const steeringWheelPivot = new THREE.Group();
+  steeringWheelPivot.position.set(0, 1.44, -0.24);
+  steeringWheelPivot.rotation.x = 0.42;
+
+  const wheelRimGeo = track(new THREE.TorusGeometry(0.175, 0.024, 10, 24));
+  const wheelRim = new THREE.Mesh(wheelRimGeo, dashMat);
+  const wheelHubGeo = track(new THREE.CylinderGeometry(0.055, 0.055, 0.032, 12));
+  wheelHubGeo.rotateX(Math.PI / 2);
+  const wheelHub = new THREE.Mesh(wheelHubGeo, accentTrimMat);
+  const spokeHGeo = track(new THREE.BoxGeometry(0.32, 0.028, 0.02));
+  const spokeH = new THREE.Mesh(spokeHGeo, chromeMat);
+  const spokeVGeo = track(new THREE.BoxGeometry(0.028, 0.16, 0.02));
+  const spokeV = new THREE.Mesh(spokeVGeo, chromeMat);
+  spokeV.position.y = -0.08;
+  steeringWheelPivot.add(wheelRim, wheelHub, spokeH, spokeV);
+
+  const plowStickGeo = track(new THREE.CylinderGeometry(0.014, 0.018, 0.18, 8));
+  const plowStick = new THREE.Mesh(plowStickGeo, darkSteelMat);
+  plowStick.position.set(0.42, 1.39, -0.4);
+  plowStick.rotation.x = 0.25;
+  const plowKnobGeo = track(new THREE.SphereGeometry(0.032, 10, 10));
+  const plowKnob = new THREE.Mesh(plowKnobGeo, beaconMat);
+  plowKnob.position.set(0.42, 1.48, -0.37);
+
+  interiorCabGroup.add(
+    pillarL,
+    pillarR,
+    visorHeader,
+    dashBoard,
+    binnacle,
+    speedDial,
+    turboDial,
+    steerCol,
+    steeringWheelPivot,
+    plowStick,
+    plowKnob,
+  );
 
   // 5. Rear Salter / Sand Bed & Boiler Tank
   const bedGeo = track(new THREE.BoxGeometry(1.74, 0.52, 1.28));
@@ -331,12 +448,12 @@ export function buildSnowplowTruck(
   const beaconBaseGeo = track(new THREE.CylinderGeometry(0.18, 0.22, 0.08, 12));
   const beaconBase = new THREE.Mesh(beaconBaseGeo, darkSteelMat);
   beaconBase.position.set(0, 2.06, -0.05);
-  bodyGroup.add(beaconBase);
+  exteriorCabGroup.add(beaconBase);
 
   const beaconDomeGeo = track(new THREE.CylinderGeometry(0.13, 0.15, 0.2, 12));
   const beaconDome = new THREE.Mesh(beaconDomeGeo, beaconMat);
   beaconDome.position.set(0, 2.18, -0.05);
-  bodyGroup.add(beaconDome);
+  exteriorCabGroup.add(beaconDome);
 
   const beaconLight = new THREE.PointLight(0xffaa33, 0.6, 8, 2);
   beaconLight.position.set(0, 2.4, -0.05);
@@ -355,7 +472,7 @@ export function buildSnowplowTruck(
     const barGeo = track(new THREE.BoxGeometry(1.1 + lampLvl * 0.1, 0.14, 0.16));
     const bar = new THREE.Mesh(barGeo, headlightMat);
     bar.position.set(0, 2.08, -0.56);
-    bodyGroup.add(bar);
+    exteriorCabGroup.add(bar);
   }
 
   const beamGeo = track(new THREE.ConeGeometry(1.4 + lampLvl * 0.25, 6.5 + lampLvl * 1.2, 12, 1, true));
@@ -510,6 +627,9 @@ export function buildSnowplowTruck(
     root,
     bodyGroup,
     bladeGroup,
+    exteriorCabGroup,
+    interiorCabGroup,
+    steeringWheelPivot,
     beaconMat,
     beaconLight,
     headlightMat,
@@ -520,6 +640,10 @@ export function buildSnowplowTruck(
     wheels,
     frontSteerPivots,
     turboGlowMat,
+    setInsideCabMode: (inside: boolean) => {
+      exteriorCabGroup.visible = !inside;
+      interiorCabGroup.visible = inside;
+    },
     dispose: () => {
       disposables.forEach((d) => d.dispose());
     },
@@ -615,20 +739,50 @@ export function buildAlpineVillageProps(
       metalness: 0.04,
     }),
   );
-  const roofDarkMat = track(
-    new THREE.MeshPhysicalMaterial({
-      map: textures.roofShingleMap,
-      normalMap: textures.roofShingleNormalMap,
-      normalScale: new THREE.Vector2(1.1, 1.1),
-      roughnessMap: textures.roofShingleRoughnessMap,
-      color: 0x4b3c39,
-      roughness: 1.0,
-      metalness: 0.06,
-      sheen: 0.22,
-      sheenColor: new THREE.Color(0xcbd5e1),
-      envMapIntensity: 0.9,
-    }),
-  );
+  const roofMats = [
+    track(
+      new THREE.MeshPhysicalMaterial({
+        map: textures.roofShingleMap,
+        normalMap: textures.roofShingleNormalMap,
+        normalScale: new THREE.Vector2(1.1, 1.1),
+        roughnessMap: textures.roofShingleRoughnessMap,
+        color: 0x2f4f66, // Alpine Slate Cyan
+        roughness: 1.0,
+        metalness: 0.08,
+        sheen: 0.28,
+        sheenColor: new THREE.Color(0xbae6fd),
+        envMapIntensity: 0.95,
+      }),
+    ),
+    track(
+      new THREE.MeshPhysicalMaterial({
+        map: textures.roofShingleMap,
+        normalMap: textures.roofShingleNormalMap,
+        normalScale: new THREE.Vector2(1.1, 1.1),
+        roughnessMap: textures.roofShingleRoughnessMap,
+        color: 0x7c362e, // Hearth Terracotta
+        roughness: 1.0,
+        metalness: 0.06,
+        sheen: 0.25,
+        sheenColor: new THREE.Color(0xfde68a),
+        envMapIntensity: 0.95,
+      }),
+    ),
+    track(
+      new THREE.MeshPhysicalMaterial({
+        map: textures.roofShingleMap,
+        normalMap: textures.roofShingleNormalMap,
+        normalScale: new THREE.Vector2(1.1, 1.1),
+        roughnessMap: textures.roofShingleRoughnessMap,
+        color: 0x265448, // Pine Aurora Emerald
+        roughness: 1.0,
+        metalness: 0.08,
+        sheen: 0.28,
+        sheenColor: new THREE.Color(0x99f6e4),
+        envMapIntensity: 0.95,
+      }),
+    ),
+  ];
   const roofSnowMat = track(
     new THREE.MeshPhysicalMaterial({
       map: textures.snowSparkleMap,
@@ -641,16 +795,38 @@ export function buildAlpineVillageProps(
       sheenColor: new THREE.Color(0xdbeafe),
     }),
   );
-  const doorMat = track(
-    new THREE.MeshStandardMaterial({
-      map: textures.woodMap,
-      normalMap: textures.woodNormalMap,
-      roughnessMap: textures.woodRoughnessMap,
-      color: 0x943719,
-      roughness: 0.85,
-      metalness: 0.05,
-    }),
-  );
+  const doorMats = [
+    track(
+      new THREE.MeshStandardMaterial({
+        map: textures.woodMap,
+        normalMap: textures.woodNormalMap,
+        roughnessMap: textures.woodRoughnessMap,
+        color: 0xb45309, // Hearth Gold Oak
+        roughness: 0.8,
+        metalness: 0.06,
+      }),
+    ),
+    track(
+      new THREE.MeshStandardMaterial({
+        map: textures.woodMap,
+        normalMap: textures.woodNormalMap,
+        roughnessMap: textures.woodRoughnessMap,
+        color: 0x0e7490, // Alpine Cyan
+        roughness: 0.78,
+        metalness: 0.08,
+      }),
+    ),
+    track(
+      new THREE.MeshStandardMaterial({
+        map: textures.woodMap,
+        normalMap: textures.woodNormalMap,
+        roughnessMap: textures.woodRoughnessMap,
+        color: 0xbe123c, // Festive Cranberry
+        roughness: 0.8,
+        metalness: 0.06,
+      }),
+    ),
+  ];
   const brassMat = track(
     new THREE.MeshStandardMaterial({
       color: 0xfbbf24,
@@ -804,7 +980,7 @@ export function buildAlpineVillageProps(
       cabin.add(post);
     }
 
-    const roof = new THREE.Mesh(gableRoofGeo, roofDarkMat);
+    const roof = new THREE.Mesh(gableRoofGeo, roofMats[c.variant]);
     roof.position.y = 2.58;
     roof.castShadow = enableShadows;
     cabin.add(roof);
@@ -826,7 +1002,7 @@ export function buildAlpineVillageProps(
     // Framed Door + Handle + Timber Porch Canopy
     const doorFrame = new THREE.Mesh(doorFrameGeo, trimWoodMat);
     doorFrame.position.set(0, 1.32, 1.75);
-    const door = new THREE.Mesh(doorMeshGeo, doorMat);
+    const door = new THREE.Mesh(doorMeshGeo, doorMats[c.variant]);
     door.position.set(0, 1.28, 1.78);
     const knob = new THREE.Mesh(knobGeo, brassMat);
     knob.position.set(0.28, 1.24, 1.88);
@@ -834,7 +1010,7 @@ export function buildAlpineVillageProps(
 
     const porch = new THREE.Mesh(porchDeckGeo, logMatB);
     porch.position.set(0, 0.14, 2.25);
-    const porchRoof = new THREE.Mesh(porchRoofGeo, roofDarkMat);
+    const porchRoof = new THREE.Mesh(porchRoofGeo, roofMats[c.variant]);
     porchRoof.position.set(0, 2.32, 2.18);
     porchRoof.rotation.x = 0.2;
     const pPostL = new THREE.Mesh(porchPostGeo, trimWoodMat);
