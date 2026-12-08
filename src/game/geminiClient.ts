@@ -1,9 +1,4 @@
-import {
-  GeminiDispatchResponse,
-  GeminiGarageAdviceResponse,
-  StageConfig,
-  UpgradeLevels,
-} from './types';
+import { GeminiGarageAdviceResponse, UpgradeLevels } from './types';
 
 async function postJson<T>(url: string, body: unknown): Promise<T> {
   const res = await fetch(url, {
@@ -16,23 +11,6 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
     throw new Error(data.error || `Request failed (${res.status})`);
   }
   return data;
-}
-
-export function fetchAlpineDispatch(payload: {
-  stageName: string;
-  timePhase: string;
-  snowfallPct: number;
-  clearedPct: number;
-  drivewaysCleared: number;
-  drivewaysTotal: number;
-  comboMultiplier: number;
-  question?: string;
-}): Promise<GeminiDispatchResponse> {
-  return postJson<GeminiDispatchResponse>('/api/gemini/dispatch', payload);
-}
-
-export function generateCustomSector(prompt: string): Promise<{ stage: StageConfig }> {
-  return postJson<{ stage: StageConfig }>('/api/gemini/generate-sector', { prompt });
 }
 
 export function fetchGarageAdvice(payload: {

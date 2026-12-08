@@ -227,13 +227,6 @@ export interface StageResult {
   crateReward?: CrateReward;
 }
 
-export interface GeminiDispatchResponse {
-  headline: string;
-  bulletin: string;
-  neighborRequest: string;
-  tacticalTip: string;
-}
-
 export interface GeminiGarageAdviceResponse {
   recommendedUpgrade: UpgradeKey;
   title: string;
