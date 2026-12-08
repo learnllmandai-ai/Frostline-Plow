@@ -188,6 +188,7 @@ export interface StageConfig {
   cabins: CabinPlacement[];
   lamps: LampPlacement[];
   parTimeSec: number;
+  timeLimitSec: number;
   rewardBonus: number;
 }
 
@@ -222,9 +223,12 @@ export interface HudSnapshot {
   timePhase: TimePhaseLabel;
   snowfallIntensity: number; // 0..1
   elapsedSec: number;
+  levelTimeLimitSec: number;
+  levelRemainingSec: number;
   drivewaysCleared: number;
   drivewaysTotal: number;
   cameraView: CameraViewMode;
+  cameraViewRemainingSec: Record<CameraViewMode, number>;
   callouts: FloatingCallout[];
 }
 

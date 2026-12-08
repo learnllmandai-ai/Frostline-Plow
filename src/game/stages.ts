@@ -251,6 +251,7 @@ export const STAGES: StageConfig[] = LEVEL_CATALOG.map((meta, idx) => {
     cabins: layout.cabins,
     lamps: layout.lamps,
     parTimeSec: Math.round(72 + progress * 75),
+    timeLimitSec: 150 + idx * 5,
     rewardBonus: Math.round(110 + idx * 22 + (levelNum === 25 ? 250 : 0)),
   };
 });

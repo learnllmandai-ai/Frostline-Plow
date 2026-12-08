@@ -5,6 +5,8 @@ import { createProceduralTextures, ProceduralTextures } from './materials';
 import { buildAlpineVillageProps, buildSnowplowTruck, SnowplowRig, VillagePropsBundle } from './models';
 import { SnowParticleSystem } from './particles';
 import {
+  CAMERA_VIEWS,
+  CAMERA_VIEW_TIME_LIMIT_SEC,
   computeTruckStats,
   ComputedTruckStats,
   DEFAULT_RIG_CUSTOMIZATION,
@@ -60,6 +62,8 @@ export interface EngineCallbacks {
   onMuteToggled: (muted: boolean) => void;
   onStartRequested: () => void;
   onCameraViewChanged?: (view: CameraViewMode) => void;
+  onAllCameraViewsExpired?: () => void;
+  onLevelTimeExpired?: () => void;
 }
 
 export class FrostlineEngine {
@@ -147,6 +151,9 @@ export class FrostlineEngine {
 
   // Shift Progress, Score & Combos
   private elapsedSec = 0;
+  private levelRemainingSec = STAGES[0].timeLimitSec;
+  private levelWarned30 = false;
+  private levelWarned10 = false;
   private shiftScore = 0;
   private shiftEarnings = 0;
   private comboMultiplier = 1;
@@ -154,6 +161,13 @@ export class FrostlineEngine {
   private comboTimer = 0;
   private readonly comboMaxTime = 2.6;
   private stageFinished = false;
+  private cameraViewTimers: Record<CameraViewMode, number> = {
+    normal: CAMERA_VIEW_TIME_LIMIT_SEC,
+    inside: CAMERA_VIEW_TIME_LIMIT_SEC,
+    chase: CAMERA_VIEW_TIME_LIMIT_SEC,
+    side: CAMERA_VIEW_TIME_LIMIT_SEC,
+    topdown: CAMERA_VIEW_TIME_LIMIT_SEC,
+  };
 
   // Day-Night & Weather
   private timeOfDay = 0.35;
@@ -392,9 +406,45 @@ export class FrostlineEngine {
     this.emitHudSnapshot();
   }
 
+  private resetCameraViewTimers(): void {
+    this.cameraViewTimers = {
+      normal: CAMERA_VIEW_TIME_LIMIT_SEC,
+      inside: CAMERA_VIEW_TIME_LIMIT_SEC,
+      chase: CAMERA_VIEW_TIME_LIMIT_SEC,
+      side: CAMERA_VIEW_TIME_LIMIT_SEC,
+      topdown: CAMERA_VIEW_TIME_LIMIT_SEC,
+    };
+  }
+
+  private getNextAvailableCameraView(fromView: CameraViewMode): CameraViewMode | null {
+    const startIdx = CAMERA_VIEW_ORDER.indexOf(fromView);
+    const len = CAMERA_VIEW_ORDER.length;
+    for (let offset = 1; offset <= len; offset++) {
+      const candidate = CAMERA_VIEW_ORDER[(Math.max(0, startIdx) + offset) % len];
+      if (this.cameraViewTimers[candidate] > 0.05) {
+        return candidate;
+      }
+    }
+    return null;
+  }
+
+  private isInActiveShift(): boolean {
+    return this.screen === 'playing' || this.screen === 'paused';
+  }
+
   public applySettings(newSettings: GameSettings): void {
-    const viewChanged = this.settings.cameraView !== newSettings.cameraView;
-    this.settings = { ...newSettings };
+    let targetView = newSettings.cameraView;
+    if (this.isInActiveShift() && this.cameraViewTimers[targetView] <= 0.05) {
+      targetView =
+        this.cameraViewTimers[this.settings.cameraView] > 0.05
+          ? this.settings.cameraView
+          : (this.getNextAvailableCameraView(targetView) ?? this.settings.cameraView);
+      if (targetView !== newSettings.cameraView) {
+        this.callbacks.onCameraViewChanged?.(targetView);
+      }
+    }
+    const viewChanged = this.settings.cameraView !== targetView;
+    this.settings = { ...newSettings, cameraView: targetView };
     this.audio.setEngineVroomMode(this.settings.engineVroom);
     this.bladeTrail.setTrailMode(this.settings.bladeTrail);
     if (!this.settings.showCallouts) {
@@ -408,6 +458,7 @@ export class FrostlineEngine {
   }
 
   public setCameraView(view: CameraViewMode): void {
+    if (this.isInActiveShift() && this.cameraViewTimers[view] <= 0.05) return;
     if (this.settings.cameraView === view) return;
     this.settings = { ...this.settings, cameraView: view };
     this.snapPerspOnNextFrame = true;
@@ -416,10 +467,17 @@ export class FrostlineEngine {
   }
 
   public cycleCameraView(): CameraViewMode {
-    const idx = CAMERA_VIEW_ORDER.indexOf(this.settings.cameraView);
-    const next = CAMERA_VIEW_ORDER[(idx + 1) % CAMERA_VIEW_ORDER.length];
-    this.setCameraView(next);
-    return next;
+    const current = this.settings.cameraView;
+    const idx = CAMERA_VIEW_ORDER.indexOf(current);
+    const len = CAMERA_VIEW_ORDER.length;
+    for (let offset = 1; offset <= len; offset++) {
+      const candidate = CAMERA_VIEW_ORDER[(Math.max(0, idx) + offset) % len];
+      if (!this.isInActiveShift() || this.cameraViewTimers[candidate] > 0.05) {
+        this.setCameraView(candidate);
+        return candidate;
+      }
+    }
+    return current;
   }
 
   private isInsideViewActive(): boolean {
@@ -537,12 +595,16 @@ export class FrostlineEngine {
     this.driftBoostTimer = 0;
     this.turboMeter = 1.0;
     this.elapsedSec = 0;
+    this.levelRemainingSec = this.currentStage.timeLimitSec;
+    this.levelWarned30 = false;
+    this.levelWarned10 = false;
     this.shiftScore = 0;
     this.shiftEarnings = 0;
     this.comboMultiplier = 1;
     this.comboProgress = 0;
     this.comboTimer = 0;
     this.stageFinished = false;
+    this.resetCameraViewTimers();
     this.calloutSeq = 1;
     this.callouts = [];
 
@@ -751,8 +813,14 @@ export class FrostlineEngine {
     // Gameplay simulation when playing
     if (this.screen === 'playing' && !this.stageFinished) {
       this.elapsedSec += simDt;
-      this.stepVehicleAndPlow(simDt);
-      this.stepComboTimer(simDt);
+      this.stepLevelTimer(simDt);
+      if (this.screen === 'playing' && !this.stageFinished) {
+        this.stepCameraViewTimer(simDt);
+      }
+      if (this.screen === 'playing' && !this.stageFinished) {
+        this.stepVehicleAndPlow(simDt);
+        this.stepComboTimer(simDt);
+      }
     } else {
       this.speedKmh = 0;
       this.audio.updateContinuous(false, 0, 0, false, false, false);
@@ -1120,6 +1188,65 @@ export class FrostlineEngine {
     const pts = Math.round(amount * 14 * this.comboMultiplier);
     this.shiftScore += pts;
     this.shiftEarnings += amount * (0.65 + this.comboMultiplier * 0.18);
+  }
+
+  private stepLevelTimer(dt: number): void {
+    if (this.levelRemainingSec <= 0 || this.stageFinished) return;
+    this.levelRemainingSec = Math.max(0, this.levelRemainingSec - dt);
+
+    if (!this.levelWarned30 && this.levelRemainingSec <= 30 && this.levelRemainingSec > 10) {
+      this.levelWarned30 = true;
+      this.addCallout(this.truckX, 2.7, this.truckZ, '30s LEFT!', '#fbbf24', 'Finish clearing snow');
+    } else if (!this.levelWarned10 && this.levelRemainingSec <= 10 && this.levelRemainingSec > 0) {
+      this.levelWarned10 = true;
+      this.addCallout(this.truckX, 2.7, this.truckZ, '10s LEFT!', '#fb7185', 'Final sprint!');
+    }
+
+    if (this.levelRemainingSec <= 0) {
+      this.stageFinished = true;
+      this.speedKmh = 0;
+      this.audio.updateContinuous(false, 0, 0, false, false, false);
+      this.emitHudSnapshot();
+      this.callbacks.onLevelTimeExpired?.();
+    }
+  }
+
+  private stepCameraViewTimer(dt: number): void {
+    const currentView = this.settings.cameraView;
+    const remaining = this.cameraViewTimers[currentView];
+    if (remaining <= 0) return;
+
+    const nextRemaining = Math.max(0, remaining - dt);
+    this.cameraViewTimers[currentView] = nextRemaining;
+
+    if (nextRemaining <= 0) {
+      const nextView = this.getNextAvailableCameraView(currentView);
+      if (nextView && nextView !== currentView) {
+        const prevLabel =
+          CAMERA_VIEWS.find((v) => v.id === currentView)?.shortLabel ?? currentView;
+        const nextLabel =
+          CAMERA_VIEWS.find((v) => v.id === nextView)?.shortLabel ?? nextView;
+        this.settings = { ...this.settings, cameraView: nextView };
+        this.snapPerspOnNextFrame = true;
+        this.syncRigCabMode();
+        this.callbacks.onCameraViewChanged?.(nextView);
+        this.audio.playComboChime(2);
+        this.addCallout(
+          this.truckX,
+          2.7,
+          this.truckZ,
+          `${prevLabel} 5:00 Limit!`,
+          '#fbbf24',
+          `Switched to ${nextLabel}`,
+        );
+        this.emitHudSnapshot();
+      } else {
+        this.speedKmh = 0;
+        this.audio.updateContinuous(false, 0, 0, false, false, false);
+        this.emitHudSnapshot();
+        this.callbacks.onAllCameraViewsExpired?.();
+      }
+    }
   }
 
   private stepComboTimer(dt: number): void {
@@ -1498,9 +1625,18 @@ export class FrostlineEngine {
       timePhase: this.getTimePhaseLabel(this.timeOfDay),
       snowfallIntensity: this.snowfallIntensity,
       elapsedSec: Math.round(this.elapsedSec),
+      levelTimeLimitSec: this.currentStage.timeLimitSec,
+      levelRemainingSec: Math.ceil(this.levelRemainingSec),
       drivewaysCleared: dw.cleared,
       drivewaysTotal: dw.total,
       cameraView: this.settings.cameraView,
+      cameraViewRemainingSec: {
+        normal: Math.ceil(this.cameraViewTimers.normal),
+        inside: Math.ceil(this.cameraViewTimers.inside),
+        chase: Math.ceil(this.cameraViewTimers.chase),
+        side: Math.ceil(this.cameraViewTimers.side),
+        topdown: Math.ceil(this.cameraViewTimers.topdown),
+      },
       callouts: projectedCallouts,
     });
   }

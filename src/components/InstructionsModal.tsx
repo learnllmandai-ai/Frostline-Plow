@@ -51,8 +51,9 @@ export const InstructionsModal: React.FC<InstructionsModalProps> = ({ onClose })
             </div>
             <p className="mt-2 text-xs leading-relaxed">
               <strong>Frostline Plow</strong> challenges you across <strong>25 escalating levels</strong>{' '}
-              beneath shifting dawn, noon, dusk, and Northern Lights skies. Reach each sector&apos;s
-              snow-clearing goal percentage to unlock the next level and claim a{' '}
+              beneath shifting dawn, noon, dusk, and Northern Lights skies. Each level has its own{' '}
+              <strong>shift countdown timer</strong> (scaling from 2:30 up to 4:30)—reach the
+              snow-clearing goal percentage before time expires to unlock the next level and claim a{' '}
               <strong>Mystery Crate</strong> packed with Snow Bucks, free mechanic upgrades, or
               metallic truck paint liveries. Complete Level 25 to unlock the creator feedback form!
             </p>
@@ -93,7 +94,7 @@ export const InstructionsModal: React.FC<InstructionsModalProps> = ({ onClose })
                 ['WASD / Arrow Keys', 'Drive, reverse & steer'],
                 ['Space', 'Drift (release for boost burst)'],
                 ['Shift', 'Burn Turbo tank for high speed'],
-                ['C / V', 'Switch 5 views (Inside Cab, Back, Quarter, etc.)'],
+                ['C / V', 'Switch 5 views (5:00 limit each per level)'],
                 ['T', 'Cycle Dawn / Noon / Dusk / Night'],
                 ['M', 'Mute / Unmute lo-fi synth & SFX'],
                 ['Esc', 'Pause or resume active shift'],

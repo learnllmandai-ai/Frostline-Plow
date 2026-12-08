@@ -18,6 +18,7 @@ import {
   CustomSectorDraft,
   buildCustomStageConfig,
 } from '../game/customSector';
+import { formatCountdownMmSs } from '../game/persistence';
 import { StageConfig } from '../game/types';
 
 interface CustomSectorBuilderProps {
@@ -325,7 +326,7 @@ export const CustomSectorBuilder: React.FC<CustomSectorBuilderProps> = ({
                         {st.name}
                       </div>
                       <div className="truncate text-[11px] text-slate-500 dark:text-slate-400">
-                        {st.subtitle} · Goal {st.targetClearPct}%
+                        {st.subtitle} · Goal {st.targetClearPct}% · {formatCountdownMmSs(st.timeLimitSec)}
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">

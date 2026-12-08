@@ -13,9 +13,10 @@ import {
   Target,
   AlertTriangle,
   Trophy,
+  Clock,
 } from 'lucide-react';
 import { DriverProfile } from '../game/auth';
-import { TOTAL_CAMPAIGN_LEVELS } from '../game/persistence';
+import { TOTAL_CAMPAIGN_LEVELS, formatCountdownMmSs } from '../game/persistence';
 import { STAGES } from '../game/stages';
 import { SaveData, StageConfig } from '../game/types';
 import { CustomSectorBuilder } from './CustomSectorBuilder';
@@ -226,7 +227,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                     </div>
                     <div className="mt-0.5 flex w-full items-center justify-between text-[10px]">
                       <span className="text-slate-500 dark:text-slate-400">
-                        {unlocked ? `Goal ${stage.targetClearPct}%` : `Clear Lv.${idx}`}
+                        {unlocked
+                          ? `Goal ${stage.targetClearPct}% · ${formatCountdownMmSs(stage.timeLimitSec)}`
+                          : `Clear Lv.${idx}`}
                       </span>
                       {stage.hasIcePatches && unlocked && (
                         <span className="font-semibold text-cyan-700 dark:text-cyan-300">
@@ -261,6 +264,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               </div>
               <div className="mt-1 flex flex-wrap items-center gap-3 text-[11px] text-slate-600 dark:text-slate-400">
                 <span>{activeStage.subtitle}</span>
+                <span className="inline-flex items-center gap-1 font-mono-num font-semibold text-teal-700 dark:text-teal-300">
+                  <Clock className="h-3 w-3" />
+                  Level Timer {formatCountdownMmSs(activeStage.timeLimitSec)}
+                </span>
                 {activeStage.hasIcePatches && (
                   <span className="inline-flex items-center gap-1 font-semibold text-cyan-700 dark:text-cyan-300">
                     <AlertTriangle className="h-3 w-3" />

@@ -286,6 +286,8 @@ export function buildCustomStageConfig(draft: CustomSectorDraft): StageConfig {
     cabins,
     lamps,
     parTimeSec: Math.round(70 + draft.targetClearPct * 0.45 + draft.snowDepthMultiplier * 18),
+    timeLimitSec:
+      Math.round((135 + draft.targetClearPct * 0.9 + draft.snowDepthMultiplier * 22) / 5) * 5,
     rewardBonus: Math.round(130 + draft.targetClearPct * 1.4 + (draft.hasIcePatches ? 40 : 0)),
   };
 }

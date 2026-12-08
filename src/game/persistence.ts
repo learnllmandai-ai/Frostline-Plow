@@ -70,6 +70,15 @@ export const CAMERA_VIEWS: {
   },
 ];
 
+export const CAMERA_VIEW_TIME_LIMIT_SEC = 300;
+
+export function formatCountdownMmSs(totalSec: number): string {
+  const clamped = Math.max(0, Math.ceil(totalSec));
+  const mins = Math.floor(clamped / 60);
+  const secs = clamped % 60;
+  return `${mins}:${String(secs).padStart(2, '0')}`;
+}
+
 export function detectDefaultRegion(): LeaderboardRegion {
   try {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';

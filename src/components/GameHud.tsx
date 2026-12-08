@@ -11,8 +11,14 @@ import {
   ChevronDown,
   ChevronUp,
   Camera,
+  Clock,
 } from 'lucide-react';
-import { CAMERA_VIEWS, TOTAL_CAMPAIGN_LEVELS } from '../game/persistence';
+import {
+  CAMERA_VIEWS,
+  CAMERA_VIEW_TIME_LIMIT_SEC,
+  TOTAL_CAMPAIGN_LEVELS,
+  formatCountdownMmSs,
+} from '../game/persistence';
 import { CameraViewMode, HudSnapshot, SpeedUnit, TimePhaseLabel } from '../game/types';
 
 interface GameHudProps {
@@ -51,6 +57,8 @@ export const GameHud: React.FC<GameHudProps> = ({
     speedUnit === 'mph' ? Math.round(hud.speedKmh * 0.621371) : hud.speedKmh;
   const activeViewMeta =
     CAMERA_VIEWS.find((v) => v.id === cameraView) ?? CAMERA_VIEWS[0];
+  const activeRemainingSec =
+    hud.cameraViewRemainingSec?.[cameraView] ?? CAMERA_VIEW_TIME_LIMIT_SEC;
 
   return (
     <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-4 md:p-5">
@@ -108,14 +116,26 @@ export const GameHud: React.FC<GameHudProps> = ({
               />
             </div>
 
-            <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300">
+            <div className="mt-1.5 flex items-center justify-between gap-3 text-[11px] text-slate-600 dark:text-slate-300">
               <span>
                 Driveways:{' '}
                 <strong className="font-mono-num text-teal-700 dark:text-teal-300">
                   {hud.drivewaysCleared}/{hud.drivewaysTotal}
                 </strong>
               </span>
-              <span className="font-mono-num text-slate-500 dark:text-slate-400">{hud.elapsedSec}s</span>
+              <span
+                className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-mono-num font-bold ${
+                  hud.levelRemainingSec <= 15
+                    ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
+                    : hud.levelRemainingSec <= 30
+                      ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                      : 'bg-cyan-500/10 text-cyan-800 dark:text-cyan-200'
+                }`}
+                title={`Level shift timer (${formatCountdownMmSs(hud.levelTimeLimitSec)} total)`}
+              >
+                <Clock className="h-3 w-3" />
+                <span>{formatCountdownMmSs(hud.levelRemainingSec)}</span>
+              </span>
             </div>
           </div>
 
@@ -138,11 +158,28 @@ export const GameHud: React.FC<GameHudProps> = ({
             <button
               type="button"
               onClick={onCycleCameraView}
-              title="Switch Camera View (C)"
-              className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-cyan-300/75 bg-white/92 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-slate-800 shadow transition-colors hover:border-amber-400 dark:border-cyan-500/35 dark:bg-slate-900/92 dark:text-slate-200"
+              title="Switch Camera View (C) — 5:00 limit per view"
+              className={`inline-flex w-fit items-center gap-1.5 rounded-lg border bg-white/92 px-3 py-1.5 text-xs font-semibold whitespace-nowrap shadow transition-colors dark:bg-slate-900/92 ${
+                activeRemainingSec <= 15
+                  ? 'border-rose-400 text-rose-600 dark:border-rose-500/70 dark:text-rose-300'
+                  : activeRemainingSec <= 60
+                    ? 'border-amber-400 text-amber-700 dark:border-amber-400/70 dark:text-amber-300'
+                    : 'border-cyan-300/75 text-slate-800 hover:border-amber-400 dark:border-cyan-500/35 dark:text-slate-200'
+              }`}
             >
               <Camera className="h-3.5 w-3.5 text-teal-600 dark:text-teal-300" />
               <span>{activeViewMeta.shortLabel}</span>
+              <span
+                className={`font-mono-num text-[11px] font-bold ${
+                  activeRemainingSec <= 15
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : activeRemainingSec <= 60
+                      ? 'text-amber-600 dark:text-amber-300'
+                      : 'text-teal-700 dark:text-teal-300'
+                }`}
+              >
+                {formatCountdownMmSs(activeRemainingSec)}
+              </span>
               <span className="font-mono-num text-[10px] text-slate-400">(C)</span>
             </button>
           </div>
@@ -262,7 +299,7 @@ export const GameHud: React.FC<GameHudProps> = ({
 
               <div className="hidden h-5 w-px bg-slate-300 dark:bg-slate-700 md:block" />
 
-              {/* Segmented Multi-Angle Camera Selector */}
+              {/* Segmented Multi-Angle Camera Selector with 5:00 Per-View Timers */}
               <div
                 className="flex flex-wrap items-center justify-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800/90"
                 role="group"
@@ -270,19 +307,41 @@ export const GameHud: React.FC<GameHudProps> = ({
               >
                 {CAMERA_VIEWS.map((view) => {
                   const isActive = cameraView === view.id;
+                  const remainingSec =
+                    hud.cameraViewRemainingSec?.[view.id] ?? CAMERA_VIEW_TIME_LIMIT_SEC;
+                  const expired = remainingSec <= 0;
+                  const lowTime = !expired && remainingSec <= 60;
                   return (
                     <button
                       key={view.id}
                       type="button"
+                      disabled={expired}
                       onClick={() => onSelectCameraView(view.id)}
-                      title={view.description}
-                      className={`rounded-lg px-2.5 py-1 text-[11px] font-bold whitespace-nowrap transition-colors ${
-                        isActive
-                          ? 'bg-gradient-to-r from-teal-400 to-cyan-400 text-slate-950 shadow-xs'
-                          : 'text-slate-700 hover:bg-white hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white'
+                      title={`${view.description} (${formatCountdownMmSs(remainingSec)} left)`}
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-bold whitespace-nowrap transition-colors ${
+                        expired
+                          ? 'cursor-not-allowed bg-slate-200/70 text-slate-400 line-through opacity-60 dark:bg-slate-900/60 dark:text-slate-600'
+                          : isActive
+                            ? 'bg-gradient-to-r from-teal-400 to-cyan-400 text-slate-950 shadow-xs'
+                            : 'text-slate-700 hover:bg-white hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white'
                       }`}
                     >
-                      {view.shortLabel}
+                      <span>{view.shortLabel}</span>
+                      <span
+                        className={`font-mono-num text-[10px] ${
+                          expired
+                            ? 'text-rose-400 dark:text-rose-500'
+                            : isActive
+                              ? remainingSec <= 15
+                                ? 'text-rose-900'
+                                : 'text-slate-900/80'
+                              : lowTime
+                                ? 'text-amber-600 dark:text-amber-300'
+                                : 'text-slate-500 dark:text-slate-400'
+                        }`}
+                      >
+                        {formatCountdownMmSs(remainingSec)}
+                      </span>
                     </button>
                   );
                 })}

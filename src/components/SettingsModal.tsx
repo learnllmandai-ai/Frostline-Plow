@@ -36,8 +36,10 @@ import {
   DEFAULT_SETTINGS,
   LEADERBOARD_REGIONS,
   TOTAL_CAMPAIGN_LEVELS,
+  formatCountdownMmSs,
 } from '../game/persistence';
 import {
+  CameraViewMode,
   CameraZoomMode,
   EngineVolumeMode,
   GameSettings,
@@ -55,6 +57,7 @@ interface SettingsModalProps {
   save: SaveData;
   driver: DriverProfile | null;
   timePhase: TimePhaseLabel;
+  cameraViewRemainingSec?: Record<CameraViewMode, number>;
   onClose: () => void;
   onToggleMute: () => void;
   onUpdateSettings: (patch: Partial<GameSettings>) => void;
@@ -76,6 +79,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   save,
   driver,
   timePhase,
+  cameraViewRemainingSec,
   onClose,
   onToggleMute,
   onUpdateSettings,
@@ -359,8 +363,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     06. Camera View &amp; Zoom
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Switch 5 perspectives anytime with C (Normal, Inside Cab, Back View, Quarter,
-                    Overhead).
+                    Switch 5 perspectives anytime with C (5:00 limit per view per level).
                   </p>
                 </div>
               </div>
@@ -384,19 +387,33 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
             </div>
             <div className="mt-3 flex flex-wrap gap-1.5 border-t border-slate-200 pt-3 dark:border-slate-800">
-              {CAMERA_VIEWS.map((view) => (
-                <button
-                  key={view.id}
-                  type="button"
-                  onClick={() => onUpdateSettings({ cameraView: view.id })}
-                  title={view.description}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
-                    settings.cameraView === view.id ? activeBtnCls : inactiveBtnCls
-                  }`}
-                >
-                  {view.label}
-                </button>
-              ))}
+              {CAMERA_VIEWS.map((view) => {
+                const rem = cameraViewRemainingSec?.[view.id];
+                const expired = rem !== undefined && rem <= 0;
+                return (
+                  <button
+                    key={view.id}
+                    type="button"
+                    disabled={expired}
+                    onClick={() => onUpdateSettings({ cameraView: view.id })}
+                    title={view.description}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
+                      expired
+                        ? 'cursor-not-allowed border border-slate-200 bg-slate-100 text-slate-400 line-through opacity-60 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-600'
+                        : settings.cameraView === view.id
+                          ? activeBtnCls
+                          : inactiveBtnCls
+                    }`}
+                  >
+                    <span>{view.label}</span>
+                    {rem !== undefined && (
+                      <span className="font-mono-num text-[10px] opacity-80">
+                        {formatCountdownMmSs(rem)}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
           </section>
 

@@ -13,6 +13,7 @@ import { DriverProfile, googleSignIn, initAuth, logout } from './game/auth';
 import { FrostlineEngine } from './game/engine';
 import {
   BLADE_STYLES,
+  CAMERA_VIEW_TIME_LIMIT_SEC,
   DEFAULT_SETTINGS,
   DEFAULT_UPGRADES,
   PAINT_BUY_COST,
@@ -63,9 +64,18 @@ const INITIAL_HUD: HudSnapshot = {
   timePhase: 'Dawn',
   snowfallIntensity: STAGES[0].baseSnowfall,
   elapsedSec: 0,
+  levelTimeLimitSec: STAGES[0].timeLimitSec,
+  levelRemainingSec: STAGES[0].timeLimitSec,
   drivewaysCleared: 0,
   drivewaysTotal: 3,
   cameraView: 'normal',
+  cameraViewRemainingSec: {
+    normal: CAMERA_VIEW_TIME_LIMIT_SEC,
+    inside: CAMERA_VIEW_TIME_LIMIT_SEC,
+    chase: CAMERA_VIEW_TIME_LIMIT_SEC,
+    side: CAMERA_VIEW_TIME_LIMIT_SEC,
+    topdown: CAMERA_VIEW_TIME_LIMIT_SEC,
+  },
   callouts: [],
 };
 
@@ -88,6 +98,8 @@ export default function App() {
   const [leaderboardHighlightId, setLeaderboardHighlightId] = useState<string | null>(null);
   const [lastRunIsPersonalBest, setLastRunIsPersonalBest] = useState<boolean>(false);
   const [pausedShiftActive, setPausedShiftActive] = useState<boolean>(false);
+  const [viewsExpired, setViewsExpired] = useState<boolean>(false);
+  const [levelExpired, setLevelExpired] = useState<boolean>(false);
 
   const screenRef = useRef<GameScreen>(screen);
   screenRef.current = screen;
@@ -112,6 +124,12 @@ export default function App() {
 
   const pausedShiftActiveRef = useRef<boolean>(pausedShiftActive);
   pausedShiftActiveRef.current = pausedShiftActive;
+
+  const viewsExpiredRef = useRef<boolean>(viewsExpired);
+  viewsExpiredRef.current = viewsExpired;
+
+  const levelExpiredRef = useRef<boolean>(levelExpired);
+  levelExpiredRef.current = levelExpired;
 
   const hydratedUidRef = useRef<string | null>(null);
   const prevUidRef = useRef<string | null>(null);
@@ -153,6 +171,8 @@ export default function App() {
       setCustomStage(null);
       setStageResult(null);
       setPausedShiftActive(false);
+      setViewsExpired(false);
+      setLevelExpired(false);
       syncEngineWithSave(fresh, 0, !startPlayingImmediately);
       if (startPlayingImmediately) {
         engineRef.current?.initAudioOnInteraction();
@@ -225,6 +245,8 @@ export default function App() {
         setCustomStage(null);
         setStageResult(null);
         setPausedShiftActive(false);
+        setViewsExpired(false);
+        setLevelExpired(false);
         syncEngineWithSave(nextSave, targetStage, screenRef.current !== 'playing');
       })
       .catch((err) => {
@@ -296,6 +318,8 @@ export default function App() {
     setCustomStage(null);
     setStageResult(null);
     setPausedShiftActive(false);
+    setViewsExpired(false);
+    setLevelExpired(false);
     engineRef.current?.initAudioOnInteraction();
     engineRef.current?.loadStage(idx, true);
     setScreen('playing');
@@ -305,6 +329,8 @@ export default function App() {
     setCustomStage(stage);
     setStageResult(null);
     setPausedShiftActive(false);
+    setViewsExpired(false);
+    setLevelExpired(false);
     engineRef.current?.initAudioOnInteraction();
     engineRef.current?.loadCustomStage(stage, true);
     setScreen('playing');
@@ -442,7 +468,11 @@ export default function App() {
           }
           if (screenRef.current === 'playing') {
             setScreen('paused');
-          } else if (screenRef.current === 'paused') {
+          } else if (
+            screenRef.current === 'paused' &&
+            !viewsExpiredRef.current &&
+            !levelExpiredRef.current
+          ) {
             setPausedShiftActive(false);
             setScreen('playing');
           } else if (screenRef.current === 'garage' && pausedShiftActiveRef.current) {
@@ -465,6 +495,14 @@ export default function App() {
               cameraView: view,
             },
           }));
+        },
+        onAllCameraViewsExpired: () => {
+          setViewsExpired(true);
+          setScreen('paused');
+        },
+        onLevelTimeExpired: () => {
+          setLevelExpired(true);
+          setScreen('paused');
         },
       },
       initial.settings,
@@ -767,7 +805,13 @@ export default function App() {
         <PauseModal
           stageName={hud.stageName}
           muted={save.muted}
+          viewsExpired={viewsExpired}
+          levelExpired={levelExpired}
+          levelRemainingSec={hud.levelRemainingSec}
+          clearedPct={hud.clearedPct}
+          targetPct={hud.targetPct}
           onResume={() => {
+            if (viewsExpired || levelExpired) return;
             setPausedShiftActive(false);
             setScreen('playing');
           }}
@@ -785,6 +829,8 @@ export default function App() {
           onToggleMute={handleToggleMute}
           onQuitToTitle={() => {
             setPausedShiftActive(false);
+            setViewsExpired(false);
+            setLevelExpired(false);
             setCustomStage(null);
             if (!driver && guestFinishedCampaignRef.current) {
               resetGuestCampaign(false);
@@ -916,6 +962,9 @@ export default function App() {
           save={save}
           driver={driver}
           timePhase={hud.timePhase}
+          cameraViewRemainingSec={
+            screen === 'playing' || screen === 'paused' ? hud.cameraViewRemainingSec : undefined
+          }
           onClose={() => setSettingsOpen(false)}
           onToggleMute={handleToggleMute}
           onUpdateSettings={handleUpdateSettings}
