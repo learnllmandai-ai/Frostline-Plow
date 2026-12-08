@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, Settings } from 'lucide-react';
 import { GameHud } from './components/GameHud';
 import { GarageModal } from './components/GarageModal';
 import { GeminiStudioPanel } from './components/GeminiStudioPanel';
 import { InstructionsModal } from './components/InstructionsModal';
 import { OnboardingScreen } from './components/OnboardingScreen';
 import { PauseModal } from './components/PauseModal';
+import { SettingsModal } from './components/SettingsModal';
 import { StageModal } from './components/StageModal';
 import { TitleScreen } from './components/TitleScreen';
 import { DriverProfile, googleSignIn, initAuth, logout } from './game/auth';
 import { FrostlineEngine } from './game/engine';
 import {
+  DEFAULT_UPGRADES,
+  createDefaultSave,
   getUpgradeCost,
   getUpgradeDef,
   loadSaveData,
@@ -63,6 +66,7 @@ export default function App() {
   const [stageResult, setStageResult] = useState<StageResult | null>(null);
   const [studioOpen, setStudioOpen] = useState<boolean>(false);
   const [instructionsOpen, setInstructionsOpen] = useState<boolean>(false);
+  const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
 
   const screenRef = useRef<GameScreen>(screen);
   screenRef.current = screen;
@@ -75,6 +79,9 @@ export default function App() {
 
   const instructionsOpenRef = useRef<boolean>(instructionsOpen);
   instructionsOpenRef.current = instructionsOpen;
+
+  const settingsOpenRef = useRef<boolean>(settingsOpen);
+  settingsOpenRef.current = settingsOpen;
 
   useEffect(() => {
     const unsubscribe = initAuth((profile) => {
@@ -92,11 +99,11 @@ export default function App() {
     const effective =
       screen === 'onboarding'
         ? 'title'
-        : (studioOpen || instructionsOpen) && screen === 'playing'
+        : (studioOpen || instructionsOpen || settingsOpen) && screen === 'playing'
           ? 'paused'
           : screen;
     engineRef.current?.setScreen(effective);
-  }, [screen, studioOpen, instructionsOpen]);
+  }, [screen, studioOpen, instructionsOpen, settingsOpen]);
 
   const handleStartShift = useCallback((stageIdx?: number) => {
     const idx = stageIdx ?? selectedStageRef.current;
@@ -168,6 +175,10 @@ export default function App() {
           });
         },
         onPauseRequested: () => {
+          if (settingsOpenRef.current) {
+            setSettingsOpen(false);
+            return;
+          }
           if (instructionsOpenRef.current) {
             setInstructionsOpen(false);
             return;
@@ -241,6 +252,22 @@ export default function App() {
       upgrades: nextUpgrades,
     }));
     engineRef.current?.applyUpgrades(nextUpgrades);
+  };
+
+  const handleResetSave = () => {
+    const fresh = createDefaultSave();
+    setSave(fresh);
+    setSelectedStage(0);
+    setCustomStage(null);
+    setStageResult(null);
+    engineRef.current?.applyUpgrades(DEFAULT_UPGRADES);
+    engineRef.current?.setMuted(false);
+    engineRef.current?.setSnowBucks(0);
+    engineRef.current?.loadStage(0, false);
+    if (screen === 'playing' || screen === 'paused' || screen === 'stageComplete') {
+      setScreen('title');
+    }
+    setSettingsOpen(false);
   };
 
   const nextStageIdx = stageResult
@@ -370,8 +397,21 @@ export default function App() {
         />
       )}
 
-      {/* Bottom-Corner Instructions Button */}
-      {!instructionsOpen && !studioOpen && (
+      {/* Bottom-Left Settings Button */}
+      {!settingsOpen && !instructionsOpen && !studioOpen && (
+        <button
+          type="button"
+          onClick={() => setSettingsOpen(true)}
+          className="fixed bottom-4 left-4 z-40 flex items-center gap-2.5 rounded-full border border-slate-700/90 bg-slate-900/92 px-5 py-3 font-display text-sm font-bold text-slate-100 shadow-lg transition-colors hover:border-amber-400 hover:bg-slate-800 hover:text-amber-300"
+          aria-label="Open settings"
+        >
+          <Settings className="h-4.5 w-4.5 text-amber-400" />
+          <span>Settings</span>
+        </button>
+      )}
+
+      {/* Bottom-Right Instructions Button */}
+      {!instructionsOpen && !settingsOpen && !studioOpen && (
         <button
           type="button"
           onClick={() => setInstructionsOpen(true)}
@@ -381,6 +421,21 @@ export default function App() {
           <BookOpen className="h-4.5 w-4.5 text-amber-400" />
           <span>Instructions</span>
         </button>
+      )}
+
+      {/* Settings Modal */}
+      {settingsOpen && (
+        <SettingsModal
+          save={save}
+          driver={driver}
+          timePhase={hud.timePhase}
+          onClose={() => setSettingsOpen(false)}
+          onToggleMute={handleToggleMute}
+          onCycleTime={() => engineRef.current?.advanceTimeOfDayManual()}
+          onOpenOnboarding={() => setScreen('onboarding')}
+          onSignOut={handleSignOut}
+          onResetSave={handleResetSave}
+        />
       )}
 
       {/* Instructions Modal */}

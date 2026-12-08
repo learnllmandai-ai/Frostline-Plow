@@ -7,6 +7,7 @@ import { SnowParticleSystem } from './particles';
 import { computeTruckStats, ComputedTruckStats } from './persistence';
 import { DeformableSnowField } from './snowField';
 import { STAGES } from './stages';
+import { BladeTrailSystem } from './trail';
 import {
   FloatingCallout,
   GameScreen,
@@ -52,6 +53,7 @@ export class FrostlineEngine {
   private readonly textures: ProceduralTextures;
   private readonly audio: FrostlineAudioEngine;
   private readonly particles: SnowParticleSystem;
+  private readonly bladeTrail: BladeTrailSystem;
 
   // Lighting Rig (<= 2 shadow casters)
   private readonly hemiLight: THREE.HemisphereLight;
@@ -222,6 +224,8 @@ export class FrostlineEngine {
     this.textures = createProceduralTextures(maxAniso);
     this.particles = new SnowParticleSystem();
     this.scene.add(this.particles.group);
+    this.bladeTrail = new BladeTrailSystem();
+    this.scene.add(this.bladeTrail.mesh);
 
     // 7. Build Initial Stage & Truck
     this.loadStage(0, false);
@@ -310,6 +314,7 @@ export class FrostlineEngine {
     this.scene.add(this.villageProps.group);
 
     this.rebuildTruckRig();
+    this.bladeTrail.reset();
 
     // Reset shift state
     this.truckX = this.currentStage.spawn.x;
@@ -537,8 +542,11 @@ export class FrostlineEngine {
     // Update Camera Framing
     this.stepCamera(dt);
 
-    // Update Snowfall & Spray Particles
+    // Update Snowfall, Spray Particles & Persistent Blade Clearing Trail
     this.particles.update(dt, this.snowfallIntensity, this.camTargetX, this.camTargetZ, this.totalTimeSec);
+    if (this.screen !== 'paused') {
+      this.bladeTrail.update(dt, this.totalTimeSec);
+    }
 
     // Throttled HUD snapshot (~15 Hz)
     this.hudEmitTimer += dt;
@@ -753,6 +761,32 @@ export class FrostlineEngine {
       if (pct >= this.currentStage.targetClearPct && !this.stageFinished) {
         this.finishStage(pct);
       }
+    }
+
+    // Record persistent, fading blade trail behind the V-blade when driving forward
+    if (this.forwardSpeed > 0.7) {
+      const trailX = this.truckX + newFwdX * 1.48;
+      const trailZ = this.truckZ + newFwdZ * 1.48;
+      const trailStrength =
+        0.55 +
+        snowContact * 0.55 +
+        (isDrifting ? 0.25 : 0) +
+        (isBoosting ? 0.25 : 0);
+      const trailGlow = Math.min(
+        1,
+        (this.comboMultiplier - 1) / 5 + (isBoosting ? 0.55 : 0),
+      );
+      this.bladeTrail.recordPoint(
+        trailX,
+        trailZ,
+        newRightX,
+        newRightZ,
+        this.stats.bladeHalfWidth * 0.96,
+        trailStrength,
+        trailGlow,
+      );
+    } else {
+      this.bladeTrail.breakChain();
     }
 
     // Update Procedural Rig Kinematics (Suspension pitch/roll, wheel spin, steering, drift slip angle)
@@ -1091,6 +1125,7 @@ export class FrostlineEngine {
 
     this.audio.dispose();
     this.particles.dispose();
+    this.bladeTrail.dispose();
     this.truckRig?.dispose();
     this.snowField?.dispose();
     this.villageProps?.dispose();
