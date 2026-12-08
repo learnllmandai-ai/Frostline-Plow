@@ -10,7 +10,6 @@ import {
   Flame,
   ChevronDown,
   ChevronUp,
-  Radio,
   Camera,
 } from 'lucide-react';
 import { CAMERA_VIEWS, TOTAL_CAMPAIGN_LEVELS } from '../game/persistence';
@@ -26,7 +25,6 @@ interface GameHudProps {
   onCycleTime: () => void;
   onSelectCameraView: (view: CameraViewMode) => void;
   onCycleCameraView: () => void;
-  onOpenGeminiStudio: () => void;
 }
 
 function PhaseIcon({ phase }: { phase: TimePhaseLabel }) {
@@ -46,7 +44,6 @@ export const GameHud: React.FC<GameHudProps> = ({
   onCycleTime,
   onSelectCameraView,
   onCycleCameraView,
-  onOpenGeminiStudio,
 }) => {
   const [dockCollapsed, setDockCollapsed] = useState(false);
   const progressRatio = Math.min(1, hud.clearedPct / Math.max(1, hud.targetPct));
@@ -180,16 +177,6 @@ export const GameHud: React.FC<GameHudProps> = ({
               {hud.shiftScore.toLocaleString()} pts
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={onOpenGeminiStudio}
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-cyan-300/80 bg-white/92 px-3 text-xs font-semibold whitespace-nowrap text-amber-600 shadow-lg transition-colors hover:border-amber-400 dark:border-cyan-500/40 dark:bg-slate-900/92 dark:text-amber-300"
-            title="Alpine Radio & Gemini Storm Architect"
-          >
-            <Radio className="h-4 w-4" />
-            <span className="hidden sm:inline">Radio</span>
-          </button>
 
           <button
             type="button"

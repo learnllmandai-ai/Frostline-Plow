@@ -13,6 +13,7 @@ import { DriverProfile } from '../game/auth';
 
 interface OnboardingScreenProps {
   driver: DriverProfile | null;
+  progressLoading?: boolean;
   onGoogleSignIn: () => Promise<void>;
   onContinueAsGuest: () => void;
   onEnterVillage: () => void;
@@ -21,6 +22,7 @@ interface OnboardingScreenProps {
 
 export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
   driver,
+  progressLoading = false,
   onGoogleSignIn,
   onContinueAsGuest,
   onEnterVillage,
@@ -141,14 +143,15 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
             </div>
           </div>
 
-          {/* Session Security Info Box */}
+          {/* Session Security & Progress Info Box */}
           <div className="mt-5 rounded-xl border border-cyan-300/60 bg-gradient-to-r from-cyan-50 via-teal-50 to-amber-50 p-4 dark:border-cyan-500/30 dark:from-slate-950/80 dark:via-slate-900 dark:to-teal-950/35">
             <div className="flex items-start gap-2.5">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-teal-600 dark:text-teal-300" />
               <div className="text-xs leading-relaxed text-slate-700 dark:text-slate-200">
-                <strong className="text-teal-700 dark:text-teal-300">Auto-Sign-Out Protection:</strong>{' '}
-                Your Google sign-in stays active only for this session and signs out automatically
-                when you close the app. Progress and paint unlocks save locally in your browser.
+                <strong className="text-teal-700 dark:text-teal-300">Per-User Progress &amp; Guest Rules:</strong>{' '}
+                Sign in with Google to save your separate Level 1–25 campaign progress, Snow Bucks,
+                and garage gear to your account. Guest Mode runs are session-only and restart from
+                0/25 each visit or after Level 25.
               </div>
             </div>
           </div>
@@ -200,11 +203,21 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
                 </button>
                 <button
                   type="button"
+                  disabled={progressLoading}
                   onClick={onEnterVillage}
-                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-5 py-2.5 font-display text-sm font-bold whitespace-nowrap text-slate-950 shadow-lg hover:brightness-105"
+                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-5 py-2.5 font-display text-sm font-bold whitespace-nowrap text-slate-950 shadow-lg hover:brightness-105 disabled:opacity-60"
                 >
-                  <span>Enter Village</span>
-                  <ArrowRight className="h-4 w-4" />
+                  {progressLoading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>Loading Progress...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Enter Village</span>
+                      <ArrowRight className="h-4 w-4" />
+                    </>
+                  )}
                 </button>
               </div>
             </div>

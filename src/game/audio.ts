@@ -442,6 +442,80 @@ export class FrostlineAudioEngine {
     });
   }
 
+  public playAirHorn(): void {
+    if (!this.ctx || !this.masterGain || this.muted) return;
+    const now = this.ctx.currentTime;
+    const tones = [277.18, 349.23]; // Rich alpine dual-trumpet fourth/third horn chord
+
+    for (const freq of tones) {
+      const osc = this.ctx.createOscillator();
+      const filter = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.linearRampToValueAtTime(freq * 1.015, now + 0.08);
+      osc.frequency.setValueAtTime(freq, now + 0.42);
+
+      filter.type = 'lowpass';
+      filter.frequency.value = 1180;
+      filter.Q.value = 1.8;
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.11, now + 0.035);
+      gain.gain.setValueAtTime(0.1, now + 0.36);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.56);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.masterGain);
+
+      osc.start(now);
+      osc.stop(now + 0.58);
+    }
+  }
+
+  public playEngineRevPreview(): void {
+    if (!this.ctx || !this.masterGain || this.muted) return;
+    const now = this.ctx.currentTime;
+    const scale = this.engineVroomScale;
+
+    const oscMain = this.ctx.createOscillator();
+    const oscSub = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+
+    oscMain.type = 'sawtooth';
+    oscSub.type = 'triangle';
+
+    oscMain.frequency.setValueAtTime(48, now);
+    oscMain.frequency.exponentialRampToValueAtTime(118, now + 0.24);
+    oscMain.frequency.exponentialRampToValueAtTime(52, now + 0.65);
+
+    oscSub.frequency.setValueAtTime(24, now);
+    oscSub.frequency.exponentialRampToValueAtTime(59, now + 0.24);
+    oscSub.frequency.exponentialRampToValueAtTime(26, now + 0.65);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(210, now);
+    filter.frequency.exponentialRampToValueAtTime(940, now + 0.25);
+    filter.frequency.exponentialRampToValueAtTime(220, now + 0.65);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(Math.min(0.24, 0.14 * scale), now + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
+
+    oscMain.connect(filter);
+    oscSub.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.masterGain);
+
+    oscMain.start(now);
+    oscSub.start(now);
+    oscMain.stop(now + 0.7);
+    oscSub.stop(now + 0.7);
+  }
+
   public playStageComplete(): void {
     if (!this.ctx || !this.masterGain || this.muted) return;
     const chord = [261.63, 329.63, 392.0, 493.88, 587.33, 783.99];

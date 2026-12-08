@@ -93,7 +93,7 @@ export const InstructionsModal: React.FC<InstructionsModalProps> = ({ onClose })
                 ['WASD / Arrow Keys', 'Drive, reverse & steer'],
                 ['Space', 'Drift (release for boost burst)'],
                 ['Shift', 'Burn Turbo tank for high speed'],
-                ['C / V', 'Switch camera views (Inside, Back, Hood)'],
+                ['C / V', 'Switch 5 views (Inside Cab, Back, Quarter, etc.)'],
                 ['T', 'Cycle Dawn / Noon / Dusk / Night'],
                 ['M', 'Mute / Unmute lo-fi synth & SFX'],
                 ['Esc', 'Pause or resume active shift'],
@@ -114,26 +114,29 @@ export const InstructionsModal: React.FC<InstructionsModalProps> = ({ onClose })
           <section className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/75">
             <div className="flex items-center gap-2 font-display text-base font-bold text-amber-600 dark:text-amber-300">
               <Wrench className="h-4 w-4" />
-              <h3>Garage Upgrades &amp; Paint Liveries</h3>
+              <h3>Expanded Garage &amp; 3D Rig Bay</h3>
             </div>
             <p className="mt-2 text-xs leading-relaxed">
-              Visit the <strong>Garage &amp; Paint Shop</strong> to upgrade your{' '}
-              <strong>V-Plow Blade</strong>, <strong>Turbo Boiler</strong>,{' '}
+              Visit the <strong>Alpine Garage Workshop</strong> anytime (even while paused!) to
+              upgrade your <strong>V-Plow Blade</strong>, <strong>Turbo Boiler</strong>,{' '}
               <strong>Studded Tires</strong>, <strong>Side Snow-Thrower</strong>, and{' '}
-              <strong>Halogen Rig</strong>, or swap between metallic truck paints won from Mystery
-              Crates.
+              <strong>Halogen Rig</strong>, buy early <strong>Metallic Paints</strong>, equip custom{' '}
+              <strong>Blade Styles</strong>, <strong>Roof &amp; Salt Gear</strong>, and{' '}
+              <strong>Underglow LEDs</strong>, pick a drivetrain tune, test your horn &amp; beams,
+              or ask <strong>Mechanic Otto</strong> for upgrade recommendations.
             </p>
           </section>
 
           <section className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/75">
             <div className="flex items-center gap-2 font-display text-base font-bold text-cyan-700 dark:text-cyan-300">
               <Sparkles className="h-4 w-4" />
-              <h3>Gemini Radio &amp; Auto-Sign-Out</h3>
+              <h3>Custom 3D Sectors &amp; Auto-Sign-Out</h3>
             </div>
             <ul className="mt-2 space-y-1.5 text-xs leading-relaxed">
               <li>
-                <strong>Alpine Radio 98.4 FM &amp; Storm Architect:</strong> Get live weather
-                briefings or describe custom 3D villages for Gemini to generate.
+                <strong>Custom 3D Sector Builder:</strong> Scroll down on the Title Screen to craft
+                custom alpine layouts, sky lighting, snowfall intensity, and black-ice hazards ready
+                to plow immediately.
               </li>
               <li className="flex items-start gap-1.5 pt-1 text-slate-600 dark:text-slate-400">
                 <UserCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-600 dark:text-teal-400" />

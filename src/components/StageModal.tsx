@@ -350,7 +350,9 @@ export const StageModal: React.FC<StageModalProps> = ({
               >
                 <span>
                   {result.isFinalStage
-                    ? 'Replay Level 1'
+                    ? driver
+                      ? 'Replay Level 1'
+                      : 'Restart Campaign (0/25)'
                     : `Next: Level ${result.stageIndex + 2}`}
                 </span>
                 <ArrowRight className="h-3.5 w-3.5" />

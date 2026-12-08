@@ -17,12 +17,11 @@ import {
 import { DriverProfile } from '../game/auth';
 import { TOTAL_CAMPAIGN_LEVELS } from '../game/persistence';
 import { STAGES } from '../game/stages';
-import { HudSnapshot, SaveData, StageConfig } from '../game/types';
-import { GeminiStudioPanel } from './GeminiStudioPanel';
+import { SaveData, StageConfig } from '../game/types';
+import { CustomSectorBuilder } from './CustomSectorBuilder';
 
 interface TitleScreenProps {
   save: SaveData;
-  hud: HudSnapshot;
   driver: DriverProfile | null;
   selectedStage: number;
   onSelectStage: (idx: number) => void;
@@ -37,7 +36,6 @@ interface TitleScreenProps {
 
 export const TitleScreen: React.FC<TitleScreenProps> = ({
   save,
-  hud,
   driver,
   selectedStage,
   onSelectStage,
@@ -175,6 +173,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               <div className="flex items-center gap-2 text-xs font-semibold">
                 <span className="font-mono-num text-teal-700 dark:text-teal-300">
                   {clearedCount}/{TOTAL_CAMPAIGN_LEVELS} Cleared
+                </span>
+                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  {driver ? '· Account Saved' : '· Guest (0–25)'}
                 </span>
                 <div className="h-2 w-24 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
                   <div
@@ -314,14 +315,14 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </div>
           <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-900 drop-shadow dark:text-slate-200">
             <ChevronDown className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400" />
-            <span>Scroll down for Gemini Alpine Radio &amp; Custom 3D Sector Builder</span>
+            <span>Scroll down for Custom 3D Sector Builder</span>
           </div>
         </div>
       </div>
 
-      {/* Scrollable Below-the-Fold Gemini Dispatch & Storm Architect Section */}
+      {/* Scrollable Below-the-Fold Non-AI Custom 3D Sector Builder */}
       <div className="mx-auto max-w-5xl px-6 pb-20 pt-2 md:px-10">
-        <GeminiStudioPanel hud={hud} onLaunchCustomStage={onLaunchCustomStage} />
+        <CustomSectorBuilder onLaunchCustomStage={onLaunchCustomStage} />
       </div>
     </div>
   );

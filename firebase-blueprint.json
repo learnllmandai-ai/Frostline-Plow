@@ -152,6 +152,134 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "UserProgress": {
+      "title": "UserProgress",
+      "description": "Per-user saved campaign progress (Levels 1-25), Snow Bucks, garage upgrades, rig gear, and settings.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated Firebase UID owning this progress record."
+        },
+        "snowBucks": {
+          "type": "integer",
+          "description": "Banked Snow Bucks currency."
+        },
+        "unlockedStageIndex": {
+          "type": "integer",
+          "description": "Highest unlocked campaign level index (0 to 24, corresponding to Levels 1 to 25)."
+        },
+        "upgrades": {
+          "type": "object",
+          "description": "Five garage mechanical upgrade levels (0 to 4 each)."
+        },
+        "stageRecords": {
+          "type": "object",
+          "description": "Per-level best score, clear time, stars, and clear percentage keyed by level-01..level-25."
+        },
+        "muted": {
+          "type": "boolean",
+          "description": "Whether audio is muted."
+        },
+        "unlockedPaints": {
+          "type": "array",
+          "description": "Unlocked truck paint livery IDs."
+        },
+        "selectedPaint": {
+          "type": "string",
+          "enum": [
+            "hearth-gold",
+            "aurora-teal",
+            "alpine-cyan",
+            "crimson-rescue",
+            "glacier-pearl",
+            "starlight-violet",
+            "pine-emerald"
+          ],
+          "description": "Currently equipped paint livery ID."
+        },
+        "unlockedBladeStyles": {
+          "type": "array",
+          "description": "Unlocked 3D plow blade style IDs."
+        },
+        "selectedBladeStyle": {
+          "type": "string",
+          "enum": ["v-blade", "dozer-wing", "aurora-scoop"],
+          "description": "Currently equipped blade style ID."
+        },
+        "unlockedRoofGears": {
+          "type": "array",
+          "description": "Unlocked roof/bed gear IDs."
+        },
+        "selectedRoofGear": {
+          "type": "string",
+          "enum": ["none", "strobe-bar", "alpine-rack", "salt-spreader"],
+          "description": "Currently equipped roof/bed gear ID."
+        },
+        "unlockedUnderglows": {
+          "type": "array",
+          "description": "Unlocked underglow LED IDs."
+        },
+        "selectedUnderglow": {
+          "type": "string",
+          "enum": ["off", "aurora-teal", "hearth-amber", "alpine-cyan"],
+          "description": "Currently equipped underglow LED ID."
+        },
+        "driveTune": {
+          "type": "string",
+          "enum": ["balanced", "torque", "sprint"],
+          "description": "Selected drivetrain tuning preset."
+        },
+        "claimedCrateLevels": {
+          "type": "array",
+          "description": "List of level numbers (1-25) whose Mystery Crates have been claimed."
+        },
+        "region": {
+          "type": "string",
+          "enum": ["NA", "EU", "APAC", "LATAM", "MEA"],
+          "description": "Preferred leaderboard region."
+        },
+        "settings": {
+          "type": "object",
+          "description": "User game and display settings."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when user progress was initialized."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when user progress was last saved."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "snowBucks",
+        "unlockedStageIndex",
+        "upgrades",
+        "stageRecords",
+        "muted",
+        "unlockedPaints",
+        "selectedPaint",
+        "unlockedBladeStyles",
+        "selectedBladeStyle",
+        "unlockedRoofGears",
+        "selectedRoofGear",
+        "unlockedUnderglows",
+        "selectedUnderglow",
+        "driveTune",
+        "claimedCrateLevels",
+        "region",
+        "settings",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -162,6 +290,10 @@
     "/leaderboards/{boardId}/entries/{entryId}": {
       "schema": { "$ref": "#/entities/LeaderboardEntry" },
       "description": "Public non-PII global and regional fastest-time leaderboard entries partitioned by boardId (<SCOPE>_lv_<levelIndex>)."
+    },
+    "/userProgress/{userId}": {
+      "schema": { "$ref": "#/entities/UserProgress" },
+      "description": "Private per-user campaign progress (Levels 1-25), readable and writable only by the authenticated owner."
     }
   }
 }

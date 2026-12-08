@@ -1,17 +1,23 @@
 import {
+  BladeStyleId,
   CameraViewMode,
   CrateReward,
+  DriveTuneId,
   GameSettings,
   LeaderboardRegion,
   PaintLiveryDef,
   PaintLiveryId,
+  RigCustomization,
+  RoofGearId,
   SaveData,
+  UnderglowId,
   UpgradeDef,
   UpgradeKey,
   UpgradeLevels,
 } from './types';
 
-const STORAGE_KEY = 'frostline_plow_save_v1';
+const LEGACY_STORAGE_KEY = 'frostline_plow_save_v1';
+const UI_PREFS_STORAGE_KEY = 'frostline_plow_ui_prefs_v1';
 export const TOTAL_CAMPAIGN_LEVELS = 25;
 
 export const LEADERBOARD_REGIONS: {
@@ -49,12 +55,6 @@ export const CAMERA_VIEWS: {
     label: 'Back View',
     shortLabel: 'Back View',
     description: 'Dynamic third-person chase camera trailing behind your snowplow.',
-  },
-  {
-    id: 'hood',
-    label: 'Front Hood',
-    shortLabel: 'Hood',
-    description: 'Low action view mounted over the hood and hydraulic V-plow blade.',
   },
   {
     id: 'side',
@@ -153,6 +153,144 @@ export const PAINT_LIVERIES: PaintLiveryDef[] = [
   },
 ];
 
+export const PAINT_BUY_COST: Record<PaintLiveryId, number> = {
+  'hearth-gold': 0,
+  'aurora-teal': 120,
+  'alpine-cyan': 160,
+  'crimson-rescue': 210,
+  'glacier-pearl': 260,
+  'starlight-violet': 320,
+  'pine-emerald': 380,
+};
+
+export interface BladeStyleDef {
+  id: BladeStyleId;
+  name: string;
+  tagline: string;
+  cost: number;
+  bonusLabel: string;
+  swathBonus: number;
+  driftPunchBonus: number;
+}
+
+export const BLADE_STYLES: BladeStyleDef[] = [
+  {
+    id: 'v-blade',
+    name: 'Standard V-Blade',
+    tagline: 'Balanced wedge wing engineered for village streets.',
+    cost: 0,
+    bonusLabel: 'Standard Geometry',
+    swathBonus: 0,
+    driftPunchBonus: 0,
+  },
+  {
+    id: 'dozer-wing',
+    name: 'Box Dozer Wing',
+    tagline: 'Heavy-duty straight pusher with steel side spill-guards.',
+    cost: 140,
+    bonusLabel: '+0.35m Swath',
+    swathBonus: 0.35,
+    driftPunchBonus: 0.08,
+  },
+  {
+    id: 'aurora-scoop',
+    name: 'Twin-Turbine Scoop',
+    tagline: 'Flared high-velocity curl blade that slices tall drifts.',
+    cost: 260,
+    bonusLabel: '+0.55m Swath & +15% Punch',
+    swathBonus: 0.55,
+    driftPunchBonus: 0.15,
+  },
+];
+
+export interface RoofGearDef {
+  id: RoofGearId;
+  name: string;
+  tagline: string;
+  cost: number;
+  bonusLabel: string;
+}
+
+export const ROOF_GEARS: RoofGearDef[] = [
+  {
+    id: 'none',
+    name: 'Factory Cab Roof',
+    tagline: 'Streamlined factory roof with single amber beacon.',
+    cost: 0,
+    bonusLabel: 'Baseline Profile',
+  },
+  {
+    id: 'strobe-bar',
+    name: 'Dual Aurora Strobe',
+    tagline: 'Wide cyan-amber emergency roof lightbar for night storms.',
+    cost: 110,
+    bonusLabel: '+20% Beam Power',
+  },
+  {
+    id: 'alpine-rack',
+    name: 'Expedition Ski Rack',
+    tagline: 'Tubular expedition roof cage with rescue shovel & boards.',
+    cost: 180,
+    bonusLabel: '+12% Drift Crawl',
+  },
+  {
+    id: 'salt-spreader',
+    name: 'Salt Hopper Rig',
+    tagline: 'Illuminated rear rotary spreader boosting black-ice bite.',
+    cost: 250,
+    bonusLabel: '+15% Ice Grip',
+  },
+];
+
+export interface UnderglowDef {
+  id: UnderglowId;
+  name: string;
+  cost: number;
+  hex: string | null;
+}
+
+export const UNDERGLOW_OPTIONS: UnderglowDef[] = [
+  { id: 'off', name: 'No Underglow', cost: 0, hex: null },
+  { id: 'aurora-teal', name: 'Aurora Teal LED', cost: 95, hex: '#2dd4bf' },
+  { id: 'hearth-amber', name: 'Hearth Gold LED', cost: 95, hex: '#f59e0b' },
+  { id: 'alpine-cyan', name: 'Alpine Cyan LED', cost: 120, hex: '#38bdf8' },
+];
+
+export interface DriveTuneDef {
+  id: DriveTuneId;
+  name: string;
+  tagline: string;
+  statSummary: string;
+}
+
+export const DRIVE_TUNES: DriveTuneDef[] = [
+  {
+    id: 'balanced',
+    name: 'Balanced Utility',
+    tagline: 'Even top speed, steady cornering grip, and smooth turbo burn.',
+    statSummary: '100% Speed · 100% Grip',
+  },
+  {
+    id: 'torque',
+    name: 'Deep-Snow Torque',
+    tagline: 'Low-gear traction built to power straight through deep storm drifts.',
+    statSummary: '+20% Drift Punch · -5% Top Speed',
+  },
+  {
+    id: 'sprint',
+    name: 'Ice-Sprint Diff',
+    tagline: 'Tall gear ratio and crisp turn-in for chasing Global Top 10 times.',
+    statSummary: '+10% Speed & Turn · +8% Turbo Burn',
+  },
+];
+
+export const DEFAULT_RIG_CUSTOMIZATION: RigCustomization = {
+  bladeStyle: 'v-blade',
+  roofGear: 'none',
+  underglow: 'off',
+  driveTune: 'balanced',
+};
+
 export function getPaintLivery(id: PaintLiveryId): PaintLiveryDef {
   return PAINT_LIVERIES.find((p) => p.id === id) ?? PAINT_LIVERIES[0];
 }
@@ -235,18 +373,28 @@ export function createDefaultSave(): SaveData {
     muted: false,
     unlockedPaints: ['hearth-gold'],
     selectedPaint: 'hearth-gold',
+    unlockedBladeStyles: ['v-blade'],
+    selectedBladeStyle: 'v-blade',
+    unlockedRoofGears: ['none'],
+    selectedRoofGear: 'none',
+    unlockedUnderglows: ['off'],
+    selectedUnderglow: 'off',
+    driveTune: 'balanced',
     claimedCrateLevels: [],
     region: detectDefaultRegion(),
     settings: { ...DEFAULT_SETTINGS },
   };
 }
 
-export function loadSaveData(): SaveData {
+export function sanitizeSaveData(raw: unknown): SaveData {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createDefaultSave();
-    const parsed = JSON.parse(raw) as Partial<SaveData>;
-    const rawSettings = (parsed.settings || {}) as Partial<GameSettings>;
+    if (!raw || typeof raw !== 'object') return createDefaultSave();
+    const parsed = raw as Partial<SaveData> & {
+      settings?: Partial<GameSettings> & { cameraView?: string };
+    };
+    const rawSettings = (parsed.settings || {}) as Partial<GameSettings> & {
+      cameraView?: string;
+    };
     const validPaintIds = new Set(PAINT_LIVERIES.map((p) => p.id));
     const unlockedPaints = Array.isArray(parsed.unlockedPaints)
       ? parsed.unlockedPaints.filter((id): id is PaintLiveryId => validPaintIds.has(id))
@@ -258,28 +406,91 @@ export function loadSaveData(): SaveData {
       parsed.selectedPaint && unlockedPaints.includes(parsed.selectedPaint)
         ? parsed.selectedPaint
         : 'hearth-gold';
+
+    const validBlades = new Set<BladeStyleId>(['v-blade', 'dozer-wing', 'aurora-scoop']);
+    const unlockedBladeStyles = Array.isArray(parsed.unlockedBladeStyles)
+      ? parsed.unlockedBladeStyles.filter((id): id is BladeStyleId => validBlades.has(id))
+      : ['v-blade' as BladeStyleId];
+    if (!unlockedBladeStyles.includes('v-blade')) unlockedBladeStyles.unshift('v-blade');
+    const selectedBladeStyle =
+      parsed.selectedBladeStyle && unlockedBladeStyles.includes(parsed.selectedBladeStyle)
+        ? parsed.selectedBladeStyle
+        : 'v-blade';
+
+    const validRoofs = new Set<RoofGearId>(['none', 'strobe-bar', 'alpine-rack', 'salt-spreader']);
+    const unlockedRoofGears = Array.isArray(parsed.unlockedRoofGears)
+      ? parsed.unlockedRoofGears.filter((id): id is RoofGearId => validRoofs.has(id))
+      : ['none' as RoofGearId];
+    if (!unlockedRoofGears.includes('none')) unlockedRoofGears.unshift('none');
+    const selectedRoofGear =
+      parsed.selectedRoofGear && unlockedRoofGears.includes(parsed.selectedRoofGear)
+        ? parsed.selectedRoofGear
+        : 'none';
+
+    const validGlows = new Set<UnderglowId>(['off', 'aurora-teal', 'hearth-amber', 'alpine-cyan']);
+    const unlockedUnderglows = Array.isArray(parsed.unlockedUnderglows)
+      ? parsed.unlockedUnderglows.filter((id): id is UnderglowId => validGlows.has(id))
+      : ['off' as UnderglowId];
+    if (!unlockedUnderglows.includes('off')) unlockedUnderglows.unshift('off');
+    const selectedUnderglow =
+      parsed.selectedUnderglow && unlockedUnderglows.includes(parsed.selectedUnderglow)
+        ? parsed.selectedUnderglow
+        : 'off';
+
+    const driveTune: DriveTuneId =
+      parsed.driveTune === 'torque' || parsed.driveTune === 'sprint'
+        ? parsed.driveTune
+        : 'balanced';
+
     const validRegions = new Set<LeaderboardRegion>(['NA', 'EU', 'APAC', 'LATAM', 'MEA']);
     const region =
       parsed.region && validRegions.has(parsed.region)
         ? parsed.region
         : detectDefaultRegion();
 
+    const parsedCameraView =
+      rawSettings.cameraView === 'inside' ||
+      rawSettings.cameraView === 'chase' ||
+      rawSettings.cameraView === 'side' ||
+      rawSettings.cameraView === 'topdown'
+        ? rawSettings.cameraView
+        : 'normal';
+
+    const rawUpgrades = parsed.upgrades || ({} as Partial<UpgradeLevels>);
+    const clampLvl = (v: unknown) =>
+      typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(4, Math.floor(v))) : 0;
+
     return {
-      snowBucks: typeof parsed.snowBucks === 'number' ? Math.max(0, Math.floor(parsed.snowBucks)) : 0,
+      snowBucks:
+        typeof parsed.snowBucks === 'number' && Number.isFinite(parsed.snowBucks)
+          ? Math.max(0, Math.floor(parsed.snowBucks))
+          : 0,
       unlockedStageIndex:
-        typeof parsed.unlockedStageIndex === 'number'
+        typeof parsed.unlockedStageIndex === 'number' && Number.isFinite(parsed.unlockedStageIndex)
           ? Math.max(0, Math.min(TOTAL_CAMPAIGN_LEVELS - 1, Math.floor(parsed.unlockedStageIndex)))
           : 0,
       upgrades: {
-        ...DEFAULT_UPGRADES,
-        ...(parsed.upgrades || {}),
+        bladeWidth: clampLvl(rawUpgrades.bladeWidth),
+        turboBoiler: clampLvl(rawUpgrades.turboBoiler),
+        studdedTires: clampLvl(rawUpgrades.studdedTires),
+        heatedBlower: clampLvl(rawUpgrades.heatedBlower),
+        alpineLamps: clampLvl(rawUpgrades.alpineLamps),
       },
-      stageRecords: parsed.stageRecords || {},
+      stageRecords: parsed.stageRecords && typeof parsed.stageRecords === 'object' ? parsed.stageRecords : {},
       muted: Boolean(parsed.muted),
       unlockedPaints,
       selectedPaint,
+      unlockedBladeStyles,
+      selectedBladeStyle,
+      unlockedRoofGears,
+      selectedRoofGear,
+      unlockedUnderglows,
+      selectedUnderglow,
+      driveTune,
       claimedCrateLevels: Array.isArray(parsed.claimedCrateLevels)
-        ? parsed.claimedCrateLevels.filter((n): n is number => typeof n === 'number')
+        ? parsed.claimedCrateLevels.filter(
+            (n): n is number => typeof n === 'number' && n >= 1 && n <= TOTAL_CAMPAIGN_LEVELS,
+          )
         : [],
       region,
       settings: {
@@ -299,14 +510,7 @@ export function loadSaveData(): SaveData {
           rawSettings.cameraZoom === 'close' || rawSettings.cameraZoom === 'wide'
             ? rawSettings.cameraZoom
             : 'standard',
-        cameraView:
-          rawSettings.cameraView === 'inside' ||
-          rawSettings.cameraView === 'chase' ||
-          rawSettings.cameraView === 'hood' ||
-          rawSettings.cameraView === 'side' ||
-          rawSettings.cameraView === 'topdown'
-            ? rawSettings.cameraView
-            : 'normal',
+        cameraView: parsedCameraView,
         bladeTrail:
           rawSettings.bladeTrail === 'off' || rawSettings.bladeTrail === 'long'
             ? rawSettings.bladeTrail
@@ -324,9 +528,46 @@ export function loadSaveData(): SaveData {
   }
 }
 
-export function saveSaveData(data: SaveData): void {
+export function createGuestSessionSave(): SaveData {
+  const fresh = createDefaultSave();
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    // Clear legacy shared progress key so guest runs never inherit stale campaign saves
+    window.localStorage.removeItem(LEGACY_STORAGE_KEY);
+    const rawPrefs = window.localStorage.getItem(UI_PREFS_STORAGE_KEY);
+    if (!rawPrefs) return fresh;
+    const prefs = JSON.parse(rawPrefs) as {
+      muted?: boolean;
+      region?: LeaderboardRegion;
+      theme?: 'dark' | 'light';
+      speedUnit?: 'kmh' | 'mph';
+    };
+    const validRegions = new Set<LeaderboardRegion>(['NA', 'EU', 'APAC', 'LATAM', 'MEA']);
+    return {
+      ...fresh,
+      muted: Boolean(prefs.muted),
+      region: prefs.region && validRegions.has(prefs.region) ? prefs.region : fresh.region,
+      settings: {
+        ...fresh.settings,
+        theme: prefs.theme === 'light' ? 'light' : 'dark',
+        speedUnit: prefs.speedUnit === 'mph' ? 'mph' : 'kmh',
+      },
+    };
+  } catch {
+    return fresh;
+  }
+}
+
+export function saveUiPrefs(data: SaveData): void {
+  try {
+    window.localStorage.setItem(
+      UI_PREFS_STORAGE_KEY,
+      JSON.stringify({
+        muted: data.muted,
+        region: data.region,
+        theme: data.settings.theme,
+        speedUnit: data.settings.speedUnit,
+      }),
+    );
   } catch {
     // Ignore storage quota errors cleanly
   }
@@ -351,25 +592,43 @@ export interface ComputedTruckStats {
   lampIntensity: number;
 }
 
-export function computeTruckStats(upgrades: UpgradeLevels): ComputedTruckStats {
+export function computeTruckStats(
+  upgrades: UpgradeLevels,
+  rig: RigCustomization = DEFAULT_RIG_CUSTOMIZATION,
+): ComputedTruckStats {
   const bladeLvl = upgrades.bladeWidth ?? 0;
   const turboLvl = upgrades.turboBoiler ?? 0;
   const tireLvl = upgrades.studdedTires ?? 0;
   const blowerLvl = upgrades.heatedBlower ?? 0;
   const lampLvl = upgrades.alpineLamps ?? 0;
 
+  const bladeDef = BLADE_STYLES.find((b) => b.id === rig.bladeStyle) ?? BLADE_STYLES[0];
+  const speedTuneMult =
+    rig.driveTune === 'sprint' ? 1.1 : rig.driveTune === 'torque' ? 0.95 : 1.0;
+  const turnTuneMult =
+    rig.driveTune === 'sprint' ? 1.14 : rig.driveTune === 'torque' ? 0.96 : 1.0;
+  const punchTuneBonus = rig.driveTune === 'torque' ? 0.2 : 0;
+  const turboCapTuneMult = rig.driveTune === 'sprint' ? 0.92 : 1.0;
+
+  const gripGearBonus = rig.roofGear === 'salt-spreader' ? 1.15 : 1.0;
+  const crawlGearBonus = rig.roofGear === 'alpine-rack' ? 0.05 : 0;
+  const lampGearMult = rig.roofGear === 'strobe-bar' ? 1.2 : 1.0;
+
   return {
-    bladeHalfWidth: 1.35 + bladeLvl * 0.28,
-    maxSpeed: 17.8 + turboLvl * 1.1 + blowerLvl * 0.45,
+    bladeHalfWidth: 1.35 + bladeLvl * 0.28 + bladeDef.swathBonus * 0.5,
+    maxSpeed: (17.8 + turboLvl * 1.1 + blowerLvl * 0.45) * speedTuneMult,
     accel: 34.0 + tireLvl * 2.5 + turboLvl * 1.8,
-    turnSpeed: 3.1 + tireLvl * 0.25,
-    grip: 6.8 + tireLvl * 1.25,
-    turboCapacitySec: 2.8 + turboLvl * 0.65,
+    turnSpeed: (3.1 + tireLvl * 0.25) * turnTuneMult,
+    grip: (6.8 + tireLvl * 1.25) * gripGearBonus,
+    turboCapacitySec: (2.8 + turboLvl * 0.65) * turboCapTuneMult,
     turboRechargeRate: 0.36 + turboLvl * 0.08,
     turboSpeedMult: 1.56 + turboLvl * 0.08,
-    driftPunch: 1.0 + blowerLvl * 0.22,
-    deepDriftResistance: Math.max(0.2, 0.5 - blowerLvl * 0.08),
-    lampIntensity: 1.15 + lampLvl * 0.55,
+    driftPunch: 1.0 + blowerLvl * 0.22 + bladeDef.driftPunchBonus + punchTuneBonus,
+    deepDriftResistance: Math.max(
+      0.16,
+      0.5 - blowerLvl * 0.08 - crawlGearBonus - (rig.driveTune === 'torque' ? 0.06 : 0),
+    ),
+    lampIntensity: (1.15 + lampLvl * 0.55) * lampGearMult,
   };
 }
 

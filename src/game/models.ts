@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ProceduralTextures } from './materials';
-import { PaintLiveryDef, UpgradeLevels } from './types';
+import { PaintLiveryDef, RigCustomization, UpgradeLevels } from './types';
 
 export interface SnowplowRig {
   root: THREE.Group;
@@ -16,6 +16,7 @@ export interface SnowplowRig {
   headlightRight: THREE.SpotLight;
   beamMeshLeft: THREE.Mesh;
   beamMeshRight: THREE.Mesh;
+  underglowLight: THREE.PointLight | null;
   wheels: THREE.Mesh[];
   frontSteerPivots: THREE.Group[];
   turboGlowMat: THREE.MeshStandardMaterial;
@@ -107,7 +108,11 @@ export function buildSnowplowTruck(
   textures: ProceduralTextures,
   enableShadows: boolean,
   paint?: PaintLiveryDef,
+  customization?: RigCustomization,
 ): SnowplowRig {
+  const bladeStyle = customization?.bladeStyle ?? 'v-blade';
+  const roofGear = customization?.roofGear ?? 'none';
+  const underglow = customization?.underglow ?? 'off';
   const root = new THREE.Group();
   const bodyGroup = new THREE.Group();
   const exteriorCabGroup = new THREE.Group();
@@ -318,6 +323,20 @@ export function buildSnowplowTruck(
       metalness: 0.18,
     }),
   );
+  const headlinerMat = track(
+    new THREE.MeshStandardMaterial({
+      color: 0x1e293b,
+      roughness: 0.92,
+      metalness: 0.08,
+    }),
+  );
+  const mirrorGlassMat = track(
+    new THREE.MeshStandardMaterial({
+      color: 0x94a3b8,
+      roughness: 0.12,
+      metalness: 0.92,
+    }),
+  );
   const speedDialMat = track(
     new THREE.MeshStandardMaterial({
       color: 0x38bdf8,
@@ -335,14 +354,63 @@ export function buildSnowplowTruck(
     }),
   );
 
-  const pillarGeo = track(new THREE.BoxGeometry(0.11, 0.72, 0.12));
+  // Front A-Pillars & Sleek Windshield Header
+  const pillarGeo = track(new THREE.BoxGeometry(0.1, 0.78, 0.12));
   const pillarL = new THREE.Mesh(pillarGeo, cabPaintMat);
-  pillarL.position.set(-0.82, 1.58, -0.62);
+  pillarL.position.set(-0.84, 1.62, -0.64);
   const pillarR = new THREE.Mesh(pillarGeo, cabPaintMat);
-  pillarR.position.set(0.82, 1.58, -0.62);
-  const visorHeaderGeo = track(new THREE.BoxGeometry(1.76, 0.14, 0.18));
+  pillarR.position.set(0.84, 1.62, -0.64);
+  const visorHeaderGeo = track(new THREE.BoxGeometry(1.78, 0.08, 0.14));
   const visorHeader = new THREE.Mesh(visorHeaderGeo, cabPaintMat);
-  visorHeader.position.set(0, 1.93, -0.62);
+  visorHeader.position.set(0, 1.98, -0.66);
+
+  // Full Cab Roof & Acoustic Headliner Ceiling
+  const intRoofOuterGeo = track(new THREE.BoxGeometry(1.88, 0.08, 1.42));
+  const intRoofOuter = new THREE.Mesh(intRoofOuterGeo, cabPaintMat);
+  intRoofOuter.position.set(0, 2.05, -0.05);
+  intRoofOuter.castShadow = enableShadows;
+
+  const headlinerGeo = track(new THREE.BoxGeometry(1.74, 0.06, 1.34));
+  const headliner = new THREE.Mesh(headlinerGeo, headlinerMat);
+  headliner.position.set(0, 1.98, -0.05);
+
+  const sideRailGeo = track(new THREE.BoxGeometry(0.1, 0.08, 1.32));
+  const sideRailL = new THREE.Mesh(sideRailGeo, cabPaintMat);
+  sideRailL.position.set(-0.84, 1.98, -0.05);
+  const sideRailR = new THREE.Mesh(sideRailGeo, cabPaintMat);
+  sideRailR.position.set(0.84, 1.98, -0.05);
+
+  // Rear B-Pillars & Back Cab Wall
+  const bPillarL = new THREE.Mesh(pillarGeo, cabPaintMat);
+  bPillarL.position.set(-0.84, 1.62, 0.56);
+  const bPillarR = new THREE.Mesh(pillarGeo, cabPaintMat);
+  bPillarR.position.set(0.84, 1.62, 0.56);
+  const rearWallGeo = track(new THREE.BoxGeometry(1.76, 0.96, 0.1));
+  const rearWall = new THREE.Mesh(rearWallGeo, dashMat);
+  rearWall.position.set(0, 1.48, 0.6);
+
+  // Sun Visors, Dome Light & Rear-View Mirror
+  const sunVisorGeo = track(new THREE.BoxGeometry(0.56, 0.035, 0.16));
+  const sunVisorL = new THREE.Mesh(sunVisorGeo, dashMat);
+  sunVisorL.position.set(-0.44, 1.92, -0.57);
+  sunVisorL.rotation.x = 0.28;
+  const sunVisorR = new THREE.Mesh(sunVisorGeo, dashMat);
+  sunVisorR.position.set(0.44, 1.92, -0.57);
+  sunVisorR.rotation.x = 0.28;
+
+  const mirrorStalkGeo = track(new THREE.CylinderGeometry(0.014, 0.014, 0.12, 8));
+  const mirrorStalk = new THREE.Mesh(mirrorStalkGeo, darkSteelMat);
+  mirrorStalk.position.set(0, 1.91, -0.56);
+  const mirrorFrameGeo = track(new THREE.BoxGeometry(0.28, 0.08, 0.03));
+  const mirrorFrame = new THREE.Mesh(mirrorFrameGeo, dashMat);
+  mirrorFrame.position.set(0, 1.85, -0.54);
+  const mirrorFaceGeo = track(new THREE.PlaneGeometry(0.24, 0.06));
+  const mirrorFace = new THREE.Mesh(mirrorFaceGeo, mirrorGlassMat);
+  mirrorFace.position.set(0, 1.85, -0.523);
+
+  const domeLightGeo = track(new THREE.BoxGeometry(0.2, 0.03, 0.1));
+  const domeLight = new THREE.Mesh(domeLightGeo, headlightMat);
+  domeLight.position.set(0, 1.94, -0.18);
 
   const dashBoardGeo = track(new THREE.BoxGeometry(1.62, 0.28, 0.42));
   const dashBoard = new THREE.Mesh(dashBoardGeo, dashMat);
@@ -392,6 +460,19 @@ export function buildSnowplowTruck(
     pillarL,
     pillarR,
     visorHeader,
+    intRoofOuter,
+    headliner,
+    sideRailL,
+    sideRailR,
+    bPillarL,
+    bPillarR,
+    rearWall,
+    sunVisorL,
+    sunVisorR,
+    mirrorStalk,
+    mirrorFrame,
+    mirrorFace,
+    domeLight,
     dashBoard,
     binnacle,
     speedDial,
@@ -459,6 +540,91 @@ export function buildSnowplowTruck(
   beaconLight.position.set(0, 2.4, -0.05);
   bodyGroup.add(beaconLight);
 
+  // 6b. Optional Roof & Rear Bed Hardware Accessories
+  if (roofGear === 'strobe-bar') {
+    const strobeFrameGeo = track(new THREE.BoxGeometry(1.56, 0.11, 0.24));
+    const strobeFrame = new THREE.Mesh(strobeFrameGeo, darkSteelMat);
+    strobeFrame.position.set(0, 2.08, -0.18);
+    const lensGeo = track(new THREE.BoxGeometry(0.46, 0.13, 0.26));
+    const cyanStrobeMat = track(
+      new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x2dd4bf,
+        emissiveIntensity: 1.5,
+        roughness: 0.15,
+      }),
+    );
+    const lensL = new THREE.Mesh(lensGeo, beaconMat);
+    lensL.position.set(-0.5, 2.09, -0.18);
+    const lensC = new THREE.Mesh(lensGeo, cyanStrobeMat);
+    lensC.position.set(0, 2.09, -0.18);
+    const lensR = new THREE.Mesh(lensGeo, beaconMat);
+    lensR.position.set(0.5, 2.09, -0.18);
+    exteriorCabGroup.add(strobeFrame, lensL, lensC, lensR);
+  } else if (roofGear === 'alpine-rack') {
+    const railGeo = track(new THREE.BoxGeometry(0.08, 0.12, 1.18));
+    const crossGeo = track(new THREE.BoxGeometry(1.54, 0.06, 0.08));
+    const railL = new THREE.Mesh(railGeo, darkSteelMat);
+    railL.position.set(-0.74, 2.09, -0.05);
+    const railR = new THREE.Mesh(railGeo, darkSteelMat);
+    railR.position.set(0.74, 2.09, -0.05);
+    const crossF = new THREE.Mesh(crossGeo, darkSteelMat);
+    crossF.position.set(0, 2.1, -0.45);
+    const crossB = new THREE.Mesh(crossGeo, darkSteelMat);
+    crossB.position.set(0, 2.1, 0.35);
+    const skiGeo = track(new THREE.BoxGeometry(0.22, 0.05, 1.38));
+    const skiMat = track(
+      new THREE.MeshStandardMaterial({ color: 0x2dd4bf, roughness: 0.3, metalness: 0.4 }),
+    );
+    const skiL = new THREE.Mesh(skiGeo, skiMat);
+    skiL.position.set(-0.34, 2.16, -0.04);
+    const skiR = new THREE.Mesh(skiGeo, accentTrimMat);
+    skiR.position.set(0.34, 2.16, -0.04);
+    exteriorCabGroup.add(railL, railR, crossF, crossB, skiL, skiR);
+  } else if (roofGear === 'salt-spreader') {
+    const hopperGeo = track(new THREE.ConeGeometry(0.68, 0.72, 4));
+    hopperGeo.rotateY(Math.PI / 4);
+    hopperGeo.rotateX(Math.PI);
+    const hopper = new THREE.Mesh(hopperGeo, steelBladeMat);
+    hopper.position.set(0, 1.38, 1.62);
+    hopper.castShadow = enableShadows;
+    const spinnerGeo = track(new THREE.CylinderGeometry(0.28, 0.28, 0.08, 12));
+    const spinner = new THREE.Mesh(spinnerGeo, beaconMat);
+    spinner.position.set(0, 0.72, 1.88);
+    bodyGroup.add(hopper, spinner);
+  }
+
+  // 6c. Underbody Neon Accent Trim & Underglow Light
+  const underglowHex =
+    underglow === 'aurora-teal'
+      ? 0x2dd4bf
+      : underglow === 'hearth-amber'
+        ? 0xf59e0b
+        : underglow === 'alpine-cyan'
+          ? 0x38bdf8
+          : null;
+  let underglowLight: THREE.PointLight | null = null;
+  if (underglowHex !== null) {
+    const glowBarMat = track(
+      new THREE.MeshStandardMaterial({
+        color: underglowHex,
+        emissive: underglowHex,
+        emissiveIntensity: 2.0,
+        roughness: 0.2,
+      }),
+    );
+    const sideBarGeo = track(new THREE.BoxGeometry(0.08, 0.06, 2.45));
+    const barL = new THREE.Mesh(sideBarGeo, glowBarMat);
+    barL.position.set(-0.84, 0.35, 0.06);
+    const barR = new THREE.Mesh(sideBarGeo, glowBarMat);
+    barR.position.set(0.84, 0.35, 0.06);
+    bodyGroup.add(barL, barR);
+
+    underglowLight = new THREE.PointLight(underglowHex, 1.8, 7.5, 2);
+    underglowLight.position.set(0, 0.34, 0.1);
+    bodyGroup.add(underglowLight);
+  }
+
   // 7. Twin Headlights & Night Beams
   const lampLvl = upgrades.alpineLamps ?? 0;
   const lampGeo = track(new THREE.BoxGeometry(0.24, 0.16, 0.1));
@@ -504,13 +670,14 @@ export function buildSnowplowTruck(
   headlightRight.target.position.set(0.8, 0.0, -9.0);
   bodyGroup.add(headlightRight, headlightRight.target);
 
-  // 8. Articulated Hydraulic V-Blade
+  // 8. Articulated Hydraulic Blade (V-Blade, Box Dozer Wing, or Twin-Turbine Scoop)
   const bladeGroup = new THREE.Group();
   bladeGroup.position.set(0, 0.42, -1.78);
   bodyGroup.add(bladeGroup);
 
   const bladeLvl = upgrades.bladeWidth ?? 0;
-  const wingWidth = 1.48 + bladeLvl * 0.3;
+  const wingWidth =
+    1.48 + bladeLvl * 0.3 + (bladeStyle === 'dozer-wing' ? 0.25 : bladeStyle === 'aurora-scoop' ? 0.38 : 0);
 
   const armGeo = track(new THREE.BoxGeometry(0.16, 0.16, 0.72));
   const armL = new THREE.Mesh(armGeo, darkSteelMat);
@@ -536,32 +703,62 @@ export function buildSnowplowTruck(
     }),
   );
 
+  const wingSweep = bladeStyle === 'dozer-wing' ? 0.05 : bladeStyle === 'aurora-scoop' ? 0.36 : 0.26;
+
   const leftWing = new THREE.Mesh(wingGeo, steelBladeMat);
-  leftWing.rotation.set(0, -Math.PI / 2 - 0.26, 0);
+  leftWing.rotation.set(0, -Math.PI / 2 - wingSweep, 0);
   leftWing.position.set(0, 0.06, -0.22);
   leftWing.castShadow = enableShadows;
 
   const rightWingMesh = new THREE.Mesh(wingGeo, steelBladeMat);
-  rightWingMesh.rotation.set(0, Math.PI / 2 + 0.26, 0);
+  rightWingMesh.rotation.set(0, Math.PI / 2 + wingSweep, 0);
   rightWingMesh.scale.x = -1;
   rightWingMesh.position.set(0, 0.06, -0.22);
   rightWingMesh.castShadow = enableShadows;
 
-  // Steel wear-edge shoes along bottom of V-blade
+  // Steel wear-edge shoes along bottom of blade
   const shoeGeo = track(new THREE.BoxGeometry(wingWidth, 0.08, 0.08));
   const shoeL = new THREE.Mesh(shoeGeo, darkSteelMat);
-  shoeL.position.set(-Math.cos(0.26) * wingWidth * 0.5, -0.27, Math.sin(0.26) * wingWidth * 0.5 - 0.22);
-  shoeL.rotation.y = 0.26;
+  shoeL.position.set(
+    -Math.cos(wingSweep) * wingWidth * 0.5,
+    -0.27,
+    Math.sin(wingSweep) * wingWidth * 0.5 - 0.22,
+  );
+  shoeL.rotation.y = wingSweep;
   const shoeR = new THREE.Mesh(shoeGeo, darkSteelMat);
-  shoeR.position.set(Math.cos(0.26) * wingWidth * 0.5, -0.27, Math.sin(0.26) * wingWidth * 0.5 - 0.22);
-  shoeR.rotation.y = -0.26;
+  shoeR.position.set(
+    Math.cos(wingSweep) * wingWidth * 0.5,
+    -0.27,
+    Math.sin(wingSweep) * wingWidth * 0.5 - 0.22,
+  );
+  shoeR.rotation.y = -wingSweep;
 
   bladeGroup.add(leftWing, rightWingMesh, shoeL, shoeR);
 
+  // Additional Blade Geometry Accents for Box Dozer Wing & Twin-Turbine Scoop
+  const tipOffset = Math.cos(wingSweep) * wingWidth;
+  const tipBack = Math.sin(wingSweep) * wingWidth - 0.22;
+
+  if (bladeStyle === 'dozer-wing') {
+    const spillPlateGeo = track(new THREE.BoxGeometry(0.1, 0.72, 0.44));
+    const spillL = new THREE.Mesh(spillPlateGeo, darkSteelMat);
+    spillL.position.set(-tipOffset, 0.06, tipBack - 0.16);
+    const spillR = new THREE.Mesh(spillPlateGeo, darkSteelMat);
+    spillR.position.set(tipOffset, 0.06, tipBack - 0.16);
+    bladeGroup.add(spillL, spillR);
+  } else if (bladeStyle === 'aurora-scoop') {
+    const deflectorGeo = track(new THREE.BoxGeometry(0.18, 0.82, 0.36));
+    const defL = new THREE.Mesh(deflectorGeo, accentTrimMat);
+    defL.position.set(-tipOffset * 0.96, 0.12, tipBack - 0.08);
+    defL.rotation.y = -0.35;
+    const defR = new THREE.Mesh(deflectorGeo, accentTrimMat);
+    defR.position.set(tipOffset * 0.96, 0.12, tipBack - 0.08);
+    defR.rotation.y = 0.35;
+    bladeGroup.add(defL, defR);
+  }
+
   // Blade wing amber marker poles
   const markerGeo = track(new THREE.CylinderGeometry(0.03, 0.03, 0.55, 8));
-  const tipOffset = Math.cos(0.26) * wingWidth;
-  const tipBack = Math.sin(0.26) * wingWidth - 0.22;
   const markerL = new THREE.Mesh(markerGeo, beaconMat);
   markerL.position.set(-tipOffset, 0.65, tipBack);
   const markerR = new THREE.Mesh(markerGeo, beaconMat);
@@ -637,6 +834,7 @@ export function buildSnowplowTruck(
     headlightRight,
     beamMeshLeft,
     beamMeshRight,
+    underglowLight,
     wheels,
     frontSteerPivots,
     turboGlowMat,

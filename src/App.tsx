@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BookOpen, Settings } from 'lucide-react';
 import { GameHud } from './components/GameHud';
 import { GarageModal } from './components/GarageModal';
-import { GeminiStudioPanel } from './components/GeminiStudioPanel';
 import { InstructionsModal } from './components/InstructionsModal';
 import { LeaderboardModal } from './components/LeaderboardModal';
 import { OnboardingScreen } from './components/OnboardingScreen';
@@ -13,25 +12,35 @@ import { TitleScreen } from './components/TitleScreen';
 import { DriverProfile, googleSignIn, initAuth, logout } from './game/auth';
 import { FrostlineEngine } from './game/engine';
 import {
+  BLADE_STYLES,
   DEFAULT_SETTINGS,
   DEFAULT_UPGRADES,
+  PAINT_BUY_COST,
+  ROOF_GEARS,
+  UNDERGLOW_OPTIONS,
   buildLevelCrateReward,
   createDefaultSave,
+  createGuestSessionSave,
   getUpgradeCost,
   getUpgradeDef,
-  loadSaveData,
-  saveSaveData,
+  saveUiPrefs,
 } from './game/persistence';
 import { STAGES } from './game/stages';
+import { loadUserProgress, saveUserProgress } from './game/userProgress';
 import {
+  BladeStyleId,
+  DriveTuneId,
   GameScreen,
   GameSettings,
   HudSnapshot,
   LeaderboardRegion,
   PaintLiveryId,
+  RigCustomization,
+  RoofGearId,
   SaveData,
   StageConfig,
   StageResult,
+  UnderglowId,
   UpgradeKey,
 } from './game/types';
 
@@ -64,14 +73,14 @@ export default function App() {
   const canvasMountRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<FrostlineEngine | null>(null);
 
-  const [save, setSave] = useState<SaveData>(() => loadSaveData());
+  const [save, setSave] = useState<SaveData>(() => createGuestSessionSave());
   const [driver, setDriver] = useState<DriverProfile | null>(null);
+  const [progressLoading, setProgressLoading] = useState<boolean>(false);
   const [screen, setScreen] = useState<GameScreen>('onboarding');
   const [selectedStage, setSelectedStage] = useState<number>(0);
   const [customStage, setCustomStage] = useState<StageConfig | null>(null);
   const [hud, setHud] = useState<HudSnapshot>(INITIAL_HUD);
   const [stageResult, setStageResult] = useState<StageResult | null>(null);
-  const [studioOpen, setStudioOpen] = useState<boolean>(false);
   const [instructionsOpen, setInstructionsOpen] = useState<boolean>(false);
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [leaderboardOpen, setLeaderboardOpen] = useState<boolean>(false);
@@ -85,6 +94,9 @@ export default function App() {
 
   const saveRef = useRef<SaveData>(save);
   saveRef.current = save;
+
+  const driverRef = useRef<DriverProfile | null>(driver);
+  driverRef.current = driver;
 
   const selectedStageRef = useRef<number>(selectedStage);
   selectedStageRef.current = selectedStage;
@@ -101,6 +113,56 @@ export default function App() {
   const pausedShiftActiveRef = useRef<boolean>(pausedShiftActive);
   pausedShiftActiveRef.current = pausedShiftActive;
 
+  const hydratedUidRef = useRef<string | null>(null);
+  const prevUidRef = useRef<string | null>(null);
+  const skipCloudSaveRef = useRef<boolean>(false);
+  const cloudSaveTimerRef = useRef<number | null>(null);
+  const guestFinishedCampaignRef = useRef<boolean>(false);
+
+  const syncEngineWithSave = useCallback(
+    (targetSave: SaveData, stageIdx: number, reloadStage = true) => {
+      const eng = engineRef.current;
+      if (!eng) return;
+      eng.applyUpgrades(targetSave.upgrades);
+      eng.setPaintLivery(targetSave.selectedPaint, false);
+      eng.setRigCustomization(
+        {
+          bladeStyle: targetSave.selectedBladeStyle,
+          roofGear: targetSave.selectedRoofGear,
+          underglow: targetSave.selectedUnderglow,
+          driveTune: targetSave.driveTune,
+        },
+        false,
+      );
+      eng.applySettings(targetSave.settings);
+      eng.setMuted(targetSave.muted);
+      eng.setSnowBucks(targetSave.snowBucks);
+      if (reloadStage) {
+        eng.loadStage(stageIdx, false);
+      }
+    },
+    [],
+  );
+
+  const resetGuestCampaign = useCallback(
+    (startPlayingImmediately = false) => {
+      guestFinishedCampaignRef.current = false;
+      const fresh = createGuestSessionSave();
+      setSave(fresh);
+      setSelectedStage(0);
+      setCustomStage(null);
+      setStageResult(null);
+      setPausedShiftActive(false);
+      syncEngineWithSave(fresh, 0, !startPlayingImmediately);
+      if (startPlayingImmediately) {
+        engineRef.current?.initAudioOnInteraction();
+        engineRef.current?.loadStage(0, true);
+        setScreen('playing');
+      }
+    },
+    [syncEngineWithSave],
+  );
+
   useEffect(() => {
     const unsubscribe = initAuth((profile) => {
       setDriver(profile);
@@ -108,10 +170,109 @@ export default function App() {
     return unsubscribe;
   }, []);
 
+  // Load isolated Firestore progress per signed-in user; reset cleanly on sign-out to Guest (0-25)
   useEffect(() => {
-    saveSaveData(save);
+    if (cloudSaveTimerRef.current !== null) {
+      window.clearTimeout(cloudSaveTimerRef.current);
+      cloudSaveTimerRef.current = null;
+    }
+
+    const uid = driver && driver.emailVerified ? driver.uid : null;
+    const prevUid = prevUidRef.current;
+    prevUidRef.current = uid;
+
+    if (!uid) {
+      hydratedUidRef.current = null;
+      setProgressLoading(false);
+      if (prevUid !== null) {
+        resetGuestCampaign(false);
+      }
+      return;
+    }
+
+    let cancelled = false;
+    setProgressLoading(true);
+    hydratedUidRef.current = null;
+
+    void loadUserProgress(uid)
+      .then(async ({ save: loadedSave, existed }) => {
+        if (cancelled) return;
+        let nextSave = loadedSave;
+        if (!existed) {
+          // Brand-new signed-in user starts at Level 1 (0/25 cleared) with their own separate record
+          nextSave = {
+            ...createDefaultSave(),
+            muted: saveRef.current.muted,
+            region: saveRef.current.region,
+            settings: {
+              ...DEFAULT_SETTINGS,
+              theme: saveRef.current.settings.theme,
+              speedUnit: saveRef.current.settings.speedUnit,
+            },
+          };
+          await saveUserProgress(uid, nextSave);
+          if (cancelled) return;
+        }
+        const targetStage = Math.max(
+          0,
+          Math.min(STAGES.length - 1, nextSave.unlockedStageIndex),
+        );
+        guestFinishedCampaignRef.current = false;
+        skipCloudSaveRef.current = true;
+        hydratedUidRef.current = uid;
+        setSave(nextSave);
+        setSelectedStage(targetStage);
+        setCustomStage(null);
+        setStageResult(null);
+        setPausedShiftActive(false);
+        syncEngineWithSave(nextSave, targetStage, screenRef.current !== 'playing');
+      })
+      .catch((err) => {
+        console.error('Failed to load user campaign progress:', err);
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setProgressLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [driver, resetGuestCampaign, syncEngineWithSave]);
+
+  // Persist UI-only preferences locally and sync full campaign progress to Firestore ONLY for signed-in users
+  useEffect(() => {
+    saveUiPrefs(save);
     engineRef.current?.setSnowBucks(save.snowBucks);
-  }, [save]);
+
+    if (skipCloudSaveRef.current) {
+      skipCloudSaveRef.current = false;
+      return;
+    }
+
+    const uid = driver?.emailVerified ? driver.uid : null;
+    if (!uid || hydratedUidRef.current !== uid || progressLoading) {
+      return;
+    }
+
+    if (cloudSaveTimerRef.current !== null) {
+      window.clearTimeout(cloudSaveTimerRef.current);
+    }
+    cloudSaveTimerRef.current = window.setTimeout(() => {
+      cloudSaveTimerRef.current = null;
+      void saveUserProgress(uid, save).catch((err) => {
+        console.error('Failed to save user campaign progress:', err);
+      });
+    }, 450);
+
+    return () => {
+      if (cloudSaveTimerRef.current !== null) {
+        window.clearTimeout(cloudSaveTimerRef.current);
+        cloudSaveTimerRef.current = null;
+      }
+    };
+  }, [save, driver, progressLoading]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = save.settings.theme;
@@ -122,19 +283,18 @@ export default function App() {
     const effective =
       screen === 'onboarding'
         ? 'title'
-        : (studioOpen || instructionsOpen || settingsOpen || leaderboardOpen) &&
+        : (instructionsOpen || settingsOpen || leaderboardOpen) &&
             screen === 'playing'
           ? 'paused'
           : screen;
     engineRef.current?.setScreen(effective);
-  }, [screen, studioOpen, instructionsOpen, settingsOpen, leaderboardOpen]);
+  }, [screen, instructionsOpen, settingsOpen, leaderboardOpen]);
 
   const handleStartShift = useCallback((stageIdx?: number) => {
     const idx = stageIdx ?? selectedStageRef.current;
     setSelectedStage(idx);
     setCustomStage(null);
     setStageResult(null);
-    setStudioOpen(false);
     setPausedShiftActive(false);
     engineRef.current?.initAudioOnInteraction();
     engineRef.current?.loadStage(idx, true);
@@ -144,7 +304,6 @@ export default function App() {
   const handleLaunchCustomStage = useCallback((stage: StageConfig) => {
     setCustomStage(stage);
     setStageResult(null);
-    setStudioOpen(false);
     setPausedShiftActive(false);
     engineRef.current?.initAudioOnInteraction();
     engineRef.current?.loadCustomStage(stage, true);
@@ -194,6 +353,10 @@ export default function App() {
 
           setStageResult({ ...result, crateReward });
           setScreen('stageComplete');
+
+          if (!driverRef.current && result.isFinalStage) {
+            guestFinishedCampaignRef.current = true;
+          }
 
           if (crateReward.upgradeKey) {
             const nextUpgrades = {
@@ -277,7 +440,6 @@ export default function App() {
             setInstructionsOpen(false);
             return;
           }
-          setStudioOpen(false);
           if (screenRef.current === 'playing') {
             setScreen('paused');
           } else if (screenRef.current === 'paused') {
@@ -307,6 +469,12 @@ export default function App() {
       },
       initial.settings,
       initial.selectedPaint,
+      {
+        bladeStyle: initial.selectedBladeStyle,
+        roofGear: initial.selectedRoofGear,
+        underglow: initial.selectedUnderglow,
+        driveTune: initial.driveTune,
+      },
     );
 
     engineRef.current = engine;
@@ -323,6 +491,14 @@ export default function App() {
   };
 
   const handleSignOut = async () => {
+    if (cloudSaveTimerRef.current !== null) {
+      window.clearTimeout(cloudSaveTimerRef.current);
+      cloudSaveTimerRef.current = null;
+      const uid = driverRef.current?.emailVerified ? driverRef.current.uid : null;
+      if (uid && hydratedUidRef.current === uid) {
+        await saveUserProgress(uid, saveRef.current).catch(() => undefined);
+      }
+    }
     await logout();
     setDriver(null);
   };
@@ -369,10 +545,102 @@ export default function App() {
     engineRef.current?.applyUpgrades(nextUpgrades);
   };
 
-  const handleSelectPaint = (paintId: PaintLiveryId) => {
-    if (!save.unlockedPaints.includes(paintId)) return;
-    setSave((prev) => ({ ...prev, selectedPaint: paintId }));
-    engineRef.current?.setPaintLivery(paintId);
+  const spendGarageFunds = (cost: number): boolean => {
+    if (cost <= 0) return true;
+    const shiftAvailable = pausedShiftActive ? hud.shiftEarnings : 0;
+    if (save.snowBucks + shiftAvailable < cost) return false;
+    const spendFromBank = Math.min(save.snowBucks, cost);
+    const spendFromShift = cost - spendFromBank;
+    if (spendFromShift > 0) {
+      engineRef.current?.spendShiftEarnings(spendFromShift);
+    }
+    if (spendFromBank > 0) {
+      setSave((prev) => ({
+        ...prev,
+        snowBucks: Math.max(0, prev.snowBucks - spendFromBank),
+      }));
+    }
+    return true;
+  };
+
+  const handleSelectOrBuyPaint = (paintId: PaintLiveryId) => {
+    engineRef.current?.initAudioOnInteraction();
+    if (save.unlockedPaints.includes(paintId)) {
+      setSave((prev) => ({ ...prev, selectedPaint: paintId }));
+      engineRef.current?.setPaintLivery(paintId, false);
+      return;
+    }
+    const cost = PAINT_BUY_COST[paintId] ?? 0;
+    if (!spendGarageFunds(cost)) return;
+    setSave((prev) => ({
+      ...prev,
+      unlockedPaints: prev.unlockedPaints.includes(paintId)
+        ? prev.unlockedPaints
+        : [...prev.unlockedPaints, paintId],
+      selectedPaint: paintId,
+    }));
+    engineRef.current?.setPaintLivery(paintId, true);
+  };
+
+  const applyRigUpdate = (patch: Partial<RigCustomization>, playSound: boolean) => {
+    const nextRig: RigCustomization = {
+      bladeStyle: patch.bladeStyle ?? save.selectedBladeStyle,
+      roofGear: patch.roofGear ?? save.selectedRoofGear,
+      underglow: patch.underglow ?? save.selectedUnderglow,
+      driveTune: patch.driveTune ?? save.driveTune,
+    };
+    engineRef.current?.setRigCustomization(nextRig, playSound);
+  };
+
+  const handleSelectOrBuyBladeStyle = (id: BladeStyleId) => {
+    engineRef.current?.initAudioOnInteraction();
+    const owned = save.unlockedBladeStyles.includes(id);
+    if (!owned) {
+      const cost = BLADE_STYLES.find((b) => b.id === id)?.cost ?? 0;
+      if (!spendGarageFunds(cost)) return;
+    }
+    setSave((prev) => ({
+      ...prev,
+      unlockedBladeStyles: owned ? prev.unlockedBladeStyles : [...prev.unlockedBladeStyles, id],
+      selectedBladeStyle: id,
+    }));
+    applyRigUpdate({ bladeStyle: id }, !owned);
+  };
+
+  const handleSelectOrBuyRoofGear = (id: RoofGearId) => {
+    engineRef.current?.initAudioOnInteraction();
+    const owned = save.unlockedRoofGears.includes(id);
+    if (!owned) {
+      const cost = ROOF_GEARS.find((g) => g.id === id)?.cost ?? 0;
+      if (!spendGarageFunds(cost)) return;
+    }
+    setSave((prev) => ({
+      ...prev,
+      unlockedRoofGears: owned ? prev.unlockedRoofGears : [...prev.unlockedRoofGears, id],
+      selectedRoofGear: id,
+    }));
+    applyRigUpdate({ roofGear: id }, !owned);
+  };
+
+  const handleSelectOrBuyUnderglow = (id: UnderglowId) => {
+    engineRef.current?.initAudioOnInteraction();
+    const owned = save.unlockedUnderglows.includes(id);
+    if (!owned) {
+      const cost = UNDERGLOW_OPTIONS.find((u) => u.id === id)?.cost ?? 0;
+      if (!spendGarageFunds(cost)) return;
+    }
+    setSave((prev) => ({
+      ...prev,
+      unlockedUnderglows: owned ? prev.unlockedUnderglows : [...prev.unlockedUnderglows, id],
+      selectedUnderglow: id,
+    }));
+    applyRigUpdate({ underglow: id }, !owned);
+  };
+
+  const handleSelectDriveTune = (id: DriveTuneId) => {
+    engineRef.current?.initAudioOnInteraction();
+    setSave((prev) => ({ ...prev, driveTune: id }));
+    applyRigUpdate({ driveTune: id }, true);
   };
 
   const handleUpdateSettings = (patch: Partial<GameSettings>) => {
@@ -399,6 +667,7 @@ export default function App() {
   }, []);
 
   const handleResetSave = () => {
+    guestFinishedCampaignRef.current = false;
     const fresh = createDefaultSave();
     setSave(fresh);
     setSelectedStage(0);
@@ -407,6 +676,10 @@ export default function App() {
     setPausedShiftActive(false);
     engineRef.current?.applyUpgrades(DEFAULT_UPGRADES);
     engineRef.current?.setPaintLivery('hearth-gold');
+    engineRef.current?.setRigCustomization(
+      { bladeStyle: 'v-blade', roofGear: 'none', underglow: 'off', driveTune: 'balanced' },
+      false,
+    );
     engineRef.current?.applySettings(DEFAULT_SETTINGS);
     engineRef.current?.setMuted(false);
     engineRef.current?.setSnowBucks(0);
@@ -432,9 +705,13 @@ export default function App() {
       {screen === 'onboarding' && (
         <OnboardingScreen
           driver={driver}
+          progressLoading={progressLoading}
           onGoogleSignIn={handleGoogleSignIn}
           onContinueAsGuest={() => {
             engineRef.current?.initAudioOnInteraction();
+            if (!driver) {
+              resetGuestCampaign(false);
+            }
             setScreen('title');
           }}
           onEnterVillage={() => {
@@ -449,7 +726,6 @@ export default function App() {
       {screen === 'title' && (
         <TitleScreen
           save={save}
-          hud={hud}
           driver={driver}
           selectedStage={selectedStage}
           onSelectStage={handleSelectStage}
@@ -483,7 +759,6 @@ export default function App() {
               handleUpdateSettings({ cameraView: next });
             }
           }}
-          onOpenGeminiStudio={() => setStudioOpen(true)}
         />
       )}
 
@@ -511,7 +786,11 @@ export default function App() {
           onQuitToTitle={() => {
             setPausedShiftActive(false);
             setCustomStage(null);
-            engineRef.current?.loadStage(selectedStage, false);
+            if (!driver && guestFinishedCampaignRef.current) {
+              resetGuestCampaign(false);
+            } else {
+              engineRef.current?.loadStage(selectedStage, false);
+            }
             setScreen('title');
           }}
         />
@@ -531,10 +810,18 @@ export default function App() {
           }}
           onOpenLeaderboard={(lvlIdx) => handleOpenLeaderboard(lvlIdx)}
           onEntrySubmitted={(entryId) => setLeaderboardHighlightId(entryId)}
-          onNextStage={() => handleStartShift(nextStageIdx)}
+          onNextStage={() => {
+            if (!driver && stageResult.isFinalStage) {
+              resetGuestCampaign(true);
+            } else {
+              handleStartShift(nextStageIdx);
+            }
+          }}
           onReplay={() => {
             if (stageResult.isCustom && customStage) {
               handleLaunchCustomStage(customStage);
+            } else if (!driver && stageResult.isFinalStage) {
+              resetGuestCampaign(true);
             } else {
               handleStartShift(stageResult.stageIndex);
             }
@@ -542,23 +829,43 @@ export default function App() {
         />
       )}
 
-      {/* Garage Upgrade Stop & Paint Shop */}
+      {/* Garage Upgrade Stop & Custom Workshop */}
       {screen === 'garage' && (
         <GarageModal
           snowBucks={save.snowBucks + (pausedShiftActive ? hud.shiftEarnings : 0)}
           upgrades={save.upgrades}
           unlockedPaints={save.unlockedPaints}
           selectedPaint={save.selectedPaint}
+          unlockedBladeStyles={save.unlockedBladeStyles}
+          unlockedRoofGears={save.unlockedRoofGears}
+          unlockedUnderglows={save.unlockedUnderglows}
+          rigCustomization={{
+            bladeStyle: save.selectedBladeStyle,
+            roofGear: save.selectedRoofGear,
+            underglow: save.selectedUnderglow,
+            driveTune: save.driveTune,
+          }}
+          speedUnit={save.settings.speedUnit}
           nextStageIndex={nextStageIdx}
           nextStageName={STAGES[nextStageIdx].name}
           canStartNextStage={nextStageIdx <= save.unlockedStageIndex}
           isPausedShift={pausedShiftActive}
           onBuyUpgrade={handleBuyUpgrade}
-          onSelectPaint={handleSelectPaint}
+          onSelectOrBuyPaint={handleSelectOrBuyPaint}
+          onSelectOrBuyBladeStyle={handleSelectOrBuyBladeStyle}
+          onSelectOrBuyRoofGear={handleSelectOrBuyRoofGear}
+          onSelectOrBuyUnderglow={handleSelectOrBuyUnderglow}
+          onSelectDriveTune={handleSelectDriveTune}
+          onRotateTurntable={(delta) => engineRef.current?.rotateGarageTurntable(delta)}
+          onToggleAutoSpin={(enabled) => engineRef.current?.setGarageAutoSpin(enabled)}
+          onTestHornBeams={() => engineRef.current?.triggerGarageHornAndBeamTest()}
+          onTestEngineRev={() => engineRef.current?.triggerGarageEngineRev()}
           onContinue={() => {
             if (pausedShiftActive) {
               setPausedShiftActive(false);
               setScreen('playing');
+            } else if (!driver && guestFinishedCampaignRef.current) {
+              resetGuestCampaign(true);
             } else {
               handleStartShift(nextStageIdx);
             }
@@ -567,24 +874,18 @@ export default function App() {
           onReturnTitle={() => {
             setPausedShiftActive(false);
             setCustomStage(null);
-            engineRef.current?.loadStage(selectedStage, false);
+            if (!driver && guestFinishedCampaignRef.current) {
+              resetGuestCampaign(false);
+            } else {
+              engineRef.current?.loadStage(selectedStage, false);
+            }
             setScreen('title');
           }}
         />
       )}
 
-      {/* Slide-out Gemini Alpine Radio & Storm Architect Drawer during shifts */}
-      {studioOpen && screen === 'playing' && (
-        <GeminiStudioPanel
-          hud={hud}
-          isOverlay
-          onClose={() => setStudioOpen(false)}
-          onLaunchCustomStage={handleLaunchCustomStage}
-        />
-      )}
-
       {/* Bottom-Left Settings Button */}
-      {!settingsOpen && !instructionsOpen && !studioOpen && !leaderboardOpen && (
+      {!settingsOpen && !instructionsOpen && !leaderboardOpen && (
         <button
           type="button"
           onClick={() => setSettingsOpen(true)}
@@ -597,7 +898,7 @@ export default function App() {
       )}
 
       {/* Bottom-Right Instructions Button */}
-      {!instructionsOpen && !settingsOpen && !studioOpen && !leaderboardOpen && (
+      {!instructionsOpen && !settingsOpen && !leaderboardOpen && (
         <button
           type="button"
           onClick={() => setInstructionsOpen(true)}

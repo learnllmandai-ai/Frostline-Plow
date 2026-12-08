@@ -13,7 +13,7 @@ const FAVORITE_OPTIONS = [
   'Snow Plowing Physics',
   'Mystery Crates',
   'Garage & Paints',
-  'Gemini Radio',
+  'Custom Sectors',
 ];
 
 const DIFFICULTY_OPTIONS: DifficultyFeel[] = [

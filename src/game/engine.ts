@@ -7,6 +7,7 @@ import { SnowParticleSystem } from './particles';
 import {
   computeTruckStats,
   ComputedTruckStats,
+  DEFAULT_RIG_CUSTOMIZATION,
   DEFAULT_SETTINGS,
   getPaintLivery,
 } from './persistence';
@@ -20,6 +21,7 @@ import {
   GameSettings,
   HudSnapshot,
   PaintLiveryId,
+  RigCustomization,
   StageConfig,
   StageResult,
   TimePhaseLabel,
@@ -47,7 +49,6 @@ const CAMERA_VIEW_ORDER: CameraViewMode[] = [
   'normal',
   'inside',
   'chase',
-  'hood',
   'side',
   'topdown',
 ];
@@ -83,6 +84,7 @@ export class FrostlineEngine {
   // Dynamic World & Vehicle
   private currentStage: StageConfig = STAGES[0];
   private upgrades: UpgradeLevels;
+  private rigCustomization: RigCustomization = { ...DEFAULT_RIG_CUSTOMIZATION };
   private stats: ComputedTruckStats;
   private selectedPaint: PaintLiveryId = 'hearth-gold';
   private settings: GameSettings = { ...DEFAULT_SETTINGS };
@@ -93,6 +95,11 @@ export class FrostlineEngine {
   private readonly auroraMat: THREE.ShaderMaterial;
   private readonly auroraMesh: THREE.Mesh;
   private contextLost = false;
+
+  // Garage Inspection Bay State
+  private garageTurntableAngle = Math.PI * 0.85;
+  private garageAutoSpin = true;
+  private garageBeamFlashTimer = 0;
 
   // Simulation State
   private screen: GameScreen = 'title';
@@ -169,11 +176,13 @@ export class FrostlineEngine {
     callbacks: EngineCallbacks,
     initialSettings: GameSettings = DEFAULT_SETTINGS,
     initialPaint: PaintLiveryId = 'hearth-gold',
+    initialCustomization: RigCustomization = DEFAULT_RIG_CUSTOMIZATION,
   ) {
     this.container = container;
     this.callbacks = callbacks;
     this.upgrades = { ...initialUpgrades };
-    this.stats = computeTruckStats(this.upgrades);
+    this.rigCustomization = { ...initialCustomization };
+    this.stats = computeTruckStats(this.upgrades, this.rigCustomization);
     this.selectedPaint = initialPaint;
     this.snowBucksBank = initialSnowBucks;
     this.audio = new FrostlineAudioEngine(initialMuted);
@@ -434,15 +443,47 @@ export class FrostlineEngine {
 
   public applyUpgrades(newUpgrades: UpgradeLevels): void {
     this.upgrades = { ...newUpgrades };
-    this.stats = computeTruckStats(this.upgrades);
+    this.stats = computeTruckStats(this.upgrades, this.rigCustomization);
     this.rebuildTruckRig();
     this.audio.playUpgradePurchase();
   }
 
-  public setPaintLivery(paintId: PaintLiveryId): void {
+  public setRigCustomization(next: RigCustomization, playConfirmSound = true): void {
+    this.rigCustomization = { ...next };
+    this.stats = computeTruckStats(this.upgrades, this.rigCustomization);
+    this.rebuildTruckRig();
+    if (playConfirmSound) {
+      this.audio.playUpgradePurchase();
+    }
+  }
+
+  public setPaintLivery(paintId: PaintLiveryId, playConfirmSound = false): void {
     if (this.selectedPaint === paintId) return;
     this.selectedPaint = paintId;
     this.rebuildTruckRig();
+    if (playConfirmSound) {
+      this.audio.playUpgradePurchase();
+    }
+  }
+
+  public rotateGarageTurntable(deltaRad: number): void {
+    this.garageAutoSpin = false;
+    this.garageTurntableAngle += deltaRad;
+  }
+
+  public setGarageAutoSpin(enabled: boolean): void {
+    this.garageAutoSpin = enabled;
+  }
+
+  public triggerGarageHornAndBeamTest(): void {
+    this.audio.init();
+    this.audio.playAirHorn();
+    this.garageBeamFlashTimer = 1.4;
+  }
+
+  public triggerGarageEngineRev(): void {
+    this.audio.init();
+    this.audio.playEngineRevPreview();
   }
 
   public loadStage(stageIndex: number, startPlaying: boolean): void {
@@ -531,9 +572,11 @@ export class FrostlineEngine {
       this.textures,
       !this.isSoftwareGl,
       getPaintLivery(this.selectedPaint),
+      this.rigCustomization,
     );
     this.truckRig.root.position.set(this.truckX, 0, this.truckZ);
-    this.truckRig.root.rotation.y = this.heading;
+    this.truckRig.root.rotation.y =
+      this.screen === 'garage' ? this.garageTurntableAngle : this.heading;
     this.syncRigCabMode();
     this.scene.add(this.truckRig.root);
   }
@@ -713,10 +756,21 @@ export class FrostlineEngine {
     } else {
       this.speedKmh = 0;
       this.audio.updateContinuous(false, 0, 0, false, false, false);
-      // Idle gentle beacon spin on Title / Garage
+      if (this.garageBeamFlashTimer > 0) {
+        this.garageBeamFlashTimer = Math.max(0, this.garageBeamFlashTimer - dt);
+      }
+      // Idle gentle beacon spin & optional turntable rotation on Title / Garage
       if (this.truckRig) {
         this.beaconAngle += dt * 5.0;
         this.truckRig.beaconMat.emissiveIntensity = 0.8 + Math.sin(this.beaconAngle) * 0.6;
+        if (this.screen === 'garage') {
+          if (this.garageAutoSpin) {
+            this.garageTurntableAngle += dt * 0.55;
+          }
+          this.truckRig.root.rotation.y = this.garageTurntableAngle;
+        } else {
+          this.truckRig.root.rotation.y = this.heading;
+        }
       }
     }
 
@@ -1181,13 +1235,18 @@ export class FrostlineEngine {
     }
 
     if (this.truckRig) {
-      const beamStrength = (0.15 + nightFactor * 0.85) * this.stats.lampIntensity;
-      this.truckRig.headlightLeft.intensity = nightFactor * 6.5 * this.stats.lampIntensity;
-      this.truckRig.headlightRight.intensity = nightFactor * 6.5 * this.stats.lampIntensity;
+      const flashFactor = this.garageBeamFlashTimer > 0 ? 1.0 : 0.0;
+      const effNight = Math.max(nightFactor, flashFactor);
+      const beamStrength = (0.15 + effNight * 0.85) * this.stats.lampIntensity;
+      this.truckRig.headlightLeft.intensity = effNight * 6.5 * this.stats.lampIntensity;
+      this.truckRig.headlightRight.intensity = effNight * 6.5 * this.stats.lampIntensity;
       (this.truckRig.beamMeshLeft.material as THREE.MeshBasicMaterial).opacity =
-        nightFactor * Math.min(0.24, 0.08 * beamStrength);
+        effNight * Math.min(0.28, 0.09 * beamStrength);
       (this.truckRig.beamMeshRight.material as THREE.MeshBasicMaterial).opacity =
-        nightFactor * Math.min(0.24, 0.08 * beamStrength);
+        effNight * Math.min(0.28, 0.09 * beamStrength);
+      if (this.truckRig.underglowLight) {
+        this.truckRig.underglowLight.intensity = 1.4 + effNight * 1.9;
+      }
     }
 
     // Dynamic snowfall intensity swells during dusk/night squalls and honors user weather setting
@@ -1223,10 +1282,10 @@ export class FrostlineEngine {
       desiredZ = Math.cos(this.totalTimeSec * 0.14) * 7.5;
       desiredFrustum = 27 + zoomOffset;
     } else if (this.screen === 'garage') {
-      // Frame the plow rig cleanly while keeping viewport calm behind modal
-      desiredX = this.truckX;
-      desiredZ = this.truckZ;
-      desiredFrustum = 12.5;
+      // Frame the plow rig cleanly in the upper-center viewport above the Garage dock
+      desiredX = this.truckX + 1.4;
+      desiredZ = this.truckZ + 2.2;
+      desiredFrustum = 12.0;
     } else if (activeView === 'topdown') {
       desiredX = this.truckX + this.vx * 0.18;
       desiredZ = this.truckZ + this.vz * 0.18;
@@ -1297,23 +1356,13 @@ export class FrostlineEngine {
       let lookDamp = 12;
 
       if (activeView === 'inside') {
-        targetPosX = this.truckX - fwdX * 0.08 + shakeX * 0.15;
-        targetPosY = 1.65 + shakeY * 0.18;
-        targetPosZ = this.truckZ - fwdZ * 0.08;
+        targetPosX = this.truckX - fwdX * 0.04 + shakeX * 0.15;
+        targetPosY = 1.62 + shakeY * 0.18;
+        targetPosZ = this.truckZ - fwdZ * 0.04;
         targetLookX = this.truckX + fwdX * 9.0;
-        targetLookY = 1.24 - this.suspPitch * 3.5;
+        targetLookY = 1.32 - this.suspPitch * 3.5;
         targetLookZ = this.truckZ + fwdZ * 9.0;
-        targetFov = 68 + speedBoost * 5;
-        posDamp = 40;
-        lookDamp = 40;
-      } else if (activeView === 'hood') {
-        targetPosX = this.truckX + fwdX * 0.45 + shakeX * 0.18;
-        targetPosY = 1.72 + shakeY * 0.2;
-        targetPosZ = this.truckZ + fwdZ * 0.45;
-        targetLookX = this.truckX + fwdX * 10.5;
-        targetLookY = 0.78 - this.suspPitch * 2.5;
-        targetLookZ = this.truckZ + fwdZ * 10.5;
-        targetFov = 70 + speedBoost * 6;
+        targetFov = 70 + speedBoost * 5;
         posDamp = 40;
         lookDamp = 40;
       } else if (activeView === 'chase') {
@@ -1344,7 +1393,7 @@ export class FrostlineEngine {
         lookDamp = 11;
       }
 
-      if (this.snapPerspOnNextFrame || activeView === 'inside' || activeView === 'hood') {
+      if (this.snapPerspOnNextFrame || activeView === 'inside') {
         this.perspPosX = targetPosX;
         this.perspPosY = targetPosY;
         this.perspPosZ = targetPosZ;

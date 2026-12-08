@@ -359,7 +359,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     06. Camera View &amp; Zoom
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Switch perspectives anytime with C (Inside Cab, Back View, Hood, Overhead).
+                    Switch 5 perspectives anytime with C (Normal, Inside Cab, Back View, Quarter,
+                    Overhead).
                   </p>
                 </div>
               </div>
@@ -523,8 +524,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     {driver
-                      ? `${driver.displayName}${driver.email ? ` (${driver.email})` : ''}`
-                      : 'Guest Driver (Auto-sign-out active)'}{' '}
+                      ? `${driver.displayName} (Saved 1–25)`
+                      : 'Guest Driver (Session 0–25 · Resets on exit & after Lv.25)'}{' '}
                     ·{' '}
                     <strong className="font-mono-num text-emerald-600 dark:text-emerald-300">
                       ${save.snowBucks}

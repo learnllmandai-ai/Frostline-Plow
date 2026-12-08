@@ -37,10 +37,22 @@ export type ThemeMode = 'dark' | 'light';
 export type EngineVolumeMode = 'quiet' | 'balanced' | 'roar';
 export type SnowfallMode = 'flurry' | 'normal' | 'blizzard';
 export type CameraZoomMode = 'close' | 'standard' | 'wide';
-export type CameraViewMode = 'normal' | 'inside' | 'chase' | 'hood' | 'side' | 'topdown';
+export type CameraViewMode = 'normal' | 'inside' | 'chase' | 'side' | 'topdown';
 export type TrailMode = 'off' | 'standard' | 'long';
 export type SteeringMode = 'relaxed' | 'balanced' | 'sharp';
 export type SpeedUnit = 'kmh' | 'mph';
+
+export type BladeStyleId = 'v-blade' | 'dozer-wing' | 'aurora-scoop';
+export type RoofGearId = 'none' | 'strobe-bar' | 'alpine-rack' | 'salt-spreader';
+export type UnderglowId = 'off' | 'aurora-teal' | 'hearth-amber' | 'alpine-cyan';
+export type DriveTuneId = 'balanced' | 'torque' | 'sprint';
+
+export interface RigCustomization {
+  bladeStyle: BladeStyleId;
+  roofGear: RoofGearId;
+  underglow: UnderglowId;
+  driveTune: DriveTuneId;
+}
 
 export type PaintLiveryId =
   | 'hearth-gold'
@@ -116,6 +128,13 @@ export interface SaveData {
   muted: boolean;
   unlockedPaints: PaintLiveryId[];
   selectedPaint: PaintLiveryId;
+  unlockedBladeStyles: BladeStyleId[];
+  selectedBladeStyle: BladeStyleId;
+  unlockedRoofGears: RoofGearId[];
+  selectedRoofGear: RoofGearId;
+  unlockedUnderglows: UnderglowId[];
+  selectedUnderglow: UnderglowId;
+  driveTune: DriveTuneId;
   claimedCrateLevels: number[];
   region: LeaderboardRegion;
   settings: GameSettings;
