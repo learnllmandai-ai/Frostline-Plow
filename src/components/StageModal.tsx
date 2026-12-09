@@ -123,10 +123,10 @@ export const StageModal: React.FC<StageModalProps> = ({
           <div className="text-center">
             <div className="text-xs font-bold tracking-widest text-teal-700 uppercase dark:text-teal-300">
               {result.isFinalStage
-                ? `Level ${TOTAL_CAMPAIGN_LEVELS}/${TOTAL_CAMPAIGN_LEVELS} — Alpine Champion!`
+                ? `District ${TOTAL_CAMPAIGN_LEVELS}/${TOTAL_CAMPAIGN_LEVELS} — Vice Cab Legend!`
                 : result.isCustom
-                  ? 'Custom Sector Complete'
-                  : `Level ${result.stageIndex + 1} / ${TOTAL_CAMPAIGN_LEVELS} Cleared!`}
+                  ? 'Custom District Complete'
+                  : `District ${result.stageIndex + 1} / ${TOTAL_CAMPAIGN_LEVELS} Cleared!`}
             </div>
             <h2 className="mt-1 font-display text-2xl font-bold text-slate-900 dark:text-slate-50">
               {result.stageName}
@@ -161,11 +161,11 @@ export const StageModal: React.FC<StageModalProps> = ({
                       <Gift className="h-6 w-6 transition-transform group-hover:rotate-6" />
                     </div>
                     <div>
-                      <div className="text-[10px] font-bold tracking-wider text-amber-700 uppercase dark:text-amber-300">
-                        Level {crate.levelNumber} Mystery Crate Ready
+                      <div className="text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                        District {crate.levelNumber} Dispatch Crate Ready
                       </div>
                       <div className="font-display text-sm font-bold text-slate-900 dark:text-slate-50">
-                        Tap to Open Your Level Surprise!
+                        Tap to Open Your District Surprise!
                       </div>
                     </div>
                   </div>
@@ -193,7 +193,7 @@ export const StageModal: React.FC<StageModalProps> = ({
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-teal-700 uppercase dark:text-teal-300">
+                      <div className="flex items-center gap-1.5 text-[11px] font-bold text-teal-700 dark:text-teal-300">
                         <Sparkles className="h-3.5 w-3.5 text-amber-500" />
                         <span>Surprise Unlocked</span>
                       </div>
@@ -203,18 +203,18 @@ export const StageModal: React.FC<StageModalProps> = ({
                       <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
                         {crate.description}
                       </p>
-                      <div className="mt-2 flex flex-wrap gap-2 text-xs font-bold">
-                        <span className="rounded-md bg-emerald-500/20 px-2 py-0.5 font-mono-num text-emerald-700 dark:text-emerald-300">
-                          +${crate.bonusBucks} Bonus Snow Bucks
+                      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-bold">
+                        <span className="font-mono-num text-emerald-700 dark:text-emerald-300">
+                          +${crate.bonusBucks} Bonus Vice Cash
                         </span>
                         {crate.paintName && (
-                          <span className="rounded-md bg-cyan-500/20 px-2 py-0.5 text-cyan-800 dark:text-cyan-200">
-                            Equipped: {crate.paintName}
+                          <span className="text-cyan-800 dark:text-cyan-200">
+                            · Equipped: {crate.paintName}
                           </span>
                         )}
                         {crate.upgradeName && (
-                          <span className="rounded-md bg-amber-500/20 px-2 py-0.5 text-amber-800 dark:text-amber-200">
-                            +1 Free {crate.upgradeName}
+                          <span className="text-amber-800 dark:text-amber-200">
+                            · +1 Free {crate.upgradeName}
                           </span>
                         )}
                       </div>
@@ -228,9 +228,15 @@ export const StageModal: React.FC<StageModalProps> = ({
           {/* Summary Stats */}
           <div className="mt-4 space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm dark:border-slate-800 dark:bg-slate-950/75">
             <div className="flex justify-between">
-              <span className="text-slate-600 dark:text-slate-400">Road Cleared</span>
+              <span className="text-slate-600 dark:text-slate-400">Fares Delivered</span>
               <span className="font-mono-num font-bold text-slate-900 dark:text-slate-100">
-                {result.clearedPct}%
+                {result.faresCompleted}/{result.faresTarget}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-600 dark:text-slate-400">VIP Ride Rating</span>
+              <span className="font-mono-num font-bold text-emerald-600 dark:text-emerald-300">
+                {result.avgVipRatingPct}%
               </span>
             </div>
             <div className="flex justify-between">
@@ -241,21 +247,27 @@ export const StageModal: React.FC<StageModalProps> = ({
             </div>
             <div className="flex justify-between">
               <span className="text-slate-600 dark:text-slate-400">Shift Score</span>
-              <span className="font-mono-num font-bold text-amber-600 dark:text-amber-300">
+              <span
+                className={`font-mono-num font-bold ${
+                  result.shiftScore < 0
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-amber-600 dark:text-amber-300'
+                }`}
+              >
                 {result.shiftScore.toLocaleString()}
               </span>
             </div>
             <div className="my-2 border-t border-slate-200 dark:border-slate-800" />
             <div className="flex justify-between text-xs">
-              <span className="text-slate-600 dark:text-slate-400">Plow Pay + Sector Stipend</span>
+              <span className="text-slate-600 dark:text-slate-400">Meter Fares + District Stipend</span>
               <span className="font-mono-num text-teal-700 dark:text-teal-300">+${result.baseEarnings}</span>
             </div>
             <div className="flex justify-between text-xs">
-              <span className="text-slate-600 dark:text-slate-400">Combo Streak Bonus</span>
+              <span className="text-slate-600 dark:text-slate-400">Fare Streak Bonus</span>
               <span className="font-mono-num text-teal-700 dark:text-teal-300">+${result.comboBonus}</span>
             </div>
             <div className="flex justify-between text-xs">
-              <span className="text-slate-600 dark:text-slate-400">Speed Bonus</span>
+              <span className="text-slate-600 dark:text-slate-400">Speed Tip Bonus</span>
               <span className="font-mono-num text-teal-700 dark:text-teal-300">+${result.timeBonus}</span>
             </div>
             {crate && (
@@ -295,7 +307,7 @@ export const StageModal: React.FC<StageModalProps> = ({
                         {globalRank ? `#${globalRank} Global` : 'Global Synced'}
                       </span>
                     </span>
-                    <span className="text-slate-400">·</span>
+                    <span className="text-slate-400" aria-hidden="true">·</span>
                     <span className="inline-flex items-center gap-1 font-bold text-amber-800 dark:text-amber-300">
                       <MapPin className="h-3.5 w-3.5 text-amber-500" />
                       <span>
@@ -311,7 +323,7 @@ export const StageModal: React.FC<StageModalProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenLeaderboard(result.stageIndex)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/80 bg-white px-2.5 py-1 text-xs font-bold whitespace-nowrap text-slate-900 shadow-xs hover:border-amber-500 dark:border-amber-400/50 dark:bg-slate-800 dark:text-amber-200"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/80 bg-white px-2.5 py-1 text-xs font-bold whitespace-nowrap shrink-0 text-slate-900 shadow-xs hover:border-amber-500 dark:border-amber-400/50 dark:bg-slate-800 dark:text-amber-200"
               >
                 <Trophy className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400" />
                 <span>View Top 10</span>
@@ -327,7 +339,7 @@ export const StageModal: React.FC<StageModalProps> = ({
             <button
               type="button"
               onClick={onOpenGarage}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-orange-400 px-5 py-3 font-display text-sm font-bold whitespace-nowrap text-slate-950 shadow-lg hover:brightness-105"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-orange-400 px-5 py-3 font-display text-sm font-bold whitespace-nowrap shrink-0 text-slate-950 shadow-lg hover:brightness-105"
             >
               <Wrench className="h-4 w-4" />
               <span>Visit Garage &amp; Paint Shop</span>
@@ -337,23 +349,23 @@ export const StageModal: React.FC<StageModalProps> = ({
               <button
                 type="button"
                 onClick={onReplay}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-slate-100 px-4 py-2.5 text-xs font-semibold whitespace-nowrap text-slate-800 hover:border-cyan-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-slate-100 px-4 py-2.5 text-xs font-semibold whitespace-nowrap shrink-0 text-slate-800 hover:border-cyan-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                <span>Replay Level</span>
+                <span>Replay District</span>
               </button>
 
               <button
                 type="button"
                 onClick={onNextStage}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-teal-400 to-cyan-400 px-4 py-2.5 text-xs font-bold whitespace-nowrap text-slate-950 shadow hover:brightness-105"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-teal-400 to-cyan-400 px-4 py-2.5 text-xs font-bold whitespace-nowrap shrink-0 text-slate-950 shadow hover:brightness-105"
               >
                 <span>
                   {result.isFinalStage
                     ? driver
-                      ? 'Replay Level 1'
+                      ? 'Replay District 1'
                       : 'Restart Campaign (0/25)'
-                    : `Next: Level ${result.stageIndex + 2}`}
+                    : `Next: District ${result.stageIndex + 2}`}
                 </span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>

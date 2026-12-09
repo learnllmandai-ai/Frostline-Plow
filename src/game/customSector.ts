@@ -1,5 +1,6 @@
 import {
   CabinPlacement,
+  CityStop,
   DriftPile,
   LampPlacement,
   RoadSegment,
@@ -13,10 +14,10 @@ export interface CustomSectorDraft {
   name: string;
   pattern: CustomLayoutPattern;
   timePreset: CustomTimePreset;
-  snowfallPct: number; // 20..95
-  snowDepthMultiplier: number; // 0.75..1.65
-  drivewayCount: number; // 2..5
-  targetClearPct: number; // 45..85
+  snowfallPct: number;
+  snowDepthMultiplier: number;
+  drivewayCount: number;
+  targetClearPct: number;
   hasIcePatches: boolean;
 }
 
@@ -27,23 +28,23 @@ export const CUSTOM_LAYOUT_OPTIONS: {
 }[] = [
   {
     id: 'figureEight',
-    label: 'Figure-Eight Village',
-    subtitle: 'Cross-loop avenues with wide sweeping curves.',
+    label: 'Vice Figure-Eight',
+    subtitle: 'Twin mega-loops with wide multi-lane coastal avenues.',
   },
   {
     id: 'plaza',
-    label: 'Lantern Plaza',
-    subtitle: 'Grand central market square & radial side streets.',
+    label: 'Neon Downtown Plaza',
+    subtitle: 'Central skyscraper square with cross-town express boulevards.',
   },
   {
     id: 'switchback',
-    label: 'Switchback Ridge',
-    subtitle: 'Serpentine alpine pass with crisp hairpin turns.',
+    label: 'Causeway Switchbacks',
+    subtitle: 'Serpentine oceanfront strip with high-speed coach sweeps.',
   },
   {
     id: 'cloverleaf',
-    label: 'Cloverleaf Perimeter',
-    subtitle: 'Outer ring boulevard linked by diagonal shortcuts.',
+    label: 'Star Island Perimeter',
+    subtitle: 'Outer beachfront highway ring linked by diagonal arteries.',
   },
 ];
 
@@ -52,10 +53,10 @@ export const CUSTOM_TIME_OPTIONS: {
   label: string;
   startTimeOfDay: number;
 }[] = [
-  { id: 'dawn', label: 'Dawn', startTimeOfDay: 0.27 },
-  { id: 'noon', label: 'Alpine Noon', startTimeOfDay: 0.5 },
-  { id: 'dusk', label: 'Golden Dusk', startTimeOfDay: 0.74 },
-  { id: 'night', label: 'Lantern Night', startTimeOfDay: 0.94 },
+  { id: 'dawn', label: 'Miami Dawn', startTimeOfDay: 0.28 },
+  { id: 'noon', label: 'Vice Noon', startTimeOfDay: 0.5 },
+  { id: 'dusk', label: 'Neon Dusk', startTimeOfDay: 0.74 },
+  { id: 'night', label: 'Vice Night', startTimeOfDay: 0.94 },
 ];
 
 export const CUSTOM_STARTER_PRESETS: {
@@ -63,41 +64,41 @@ export const CUSTOM_STARTER_PRESETS: {
   draft: CustomSectorDraft;
 }[] = [
   {
-    title: 'Figure-Eight Golden Dusk',
+    title: 'Ocean Drive Sunset Express',
     draft: {
-      name: 'Timbercross Dusk',
+      name: 'Ocean Sunset Strip',
       pattern: 'figureEight',
       timePreset: 'dusk',
-      snowfallPct: 48,
+      snowfallPct: 25,
       snowDepthMultiplier: 1.15,
-      drivewayCount: 3,
-      targetClearPct: 68,
+      drivewayCount: 4,
+      targetClearPct: 100,
       hasIcePatches: false,
     },
   },
   {
-    title: 'Midnight Blizzard Plaza',
+    title: 'Midnight Neon Monsoon',
     draft: {
-      name: 'Lantern Blizzard Square',
+      name: 'Midnight Neon Plaza',
       pattern: 'plaza',
       timePreset: 'night',
-      snowfallPct: 86,
+      snowfallPct: 85,
       snowDepthMultiplier: 1.45,
-      drivewayCount: 4,
-      targetClearPct: 72,
+      drivewayCount: 5,
+      targetClearPct: 100,
       hasIcePatches: true,
     },
   },
   {
-    title: 'Crisp Morning Switchback',
+    title: 'Morning Beach Causeway',
     draft: {
-      name: 'Highline Switchbacks',
+      name: 'Starfish Causeway',
       pattern: 'switchback',
       timePreset: 'dawn',
-      snowfallPct: 35,
+      snowfallPct: 20,
       snowDepthMultiplier: 1.25,
       drivewayCount: 4,
-      targetClearPct: 65,
+      targetClearPct: 100,
       hasIcePatches: true,
     },
   },
@@ -120,147 +121,175 @@ function distToSegment(
 }
 
 export function buildCustomStageConfig(draft: CustomSectorDraft): StageConfig {
-  const safeName = draft.name.trim() || 'Alpine Custom Sector';
-  const roadW = 4.6;
-  let spawn = { x: 0, z: 16, heading: Math.PI };
+  const safeName = draft.name.trim() || 'Vice Custom Metropolis';
+  const roadW = 8.8;
+  const sideW = 7.4;
+  let spawn = { x: 0, z: 78, heading: Math.PI * 0.5 };
   let roads: RoadSegment[] = [];
-  let candidateDriveways: RoadSegment[] = [];
+  let candidateStops: CityStop[] = [];
 
   if (draft.pattern === 'figureEight') {
-    spawn = { x: 0, z: 16.5, heading: Math.PI };
+    spawn = { x: 0, z: 78, heading: Math.PI * 0.5 };
     roads = [
-      { x1: -17, z1: 16.5, x2: 17, z2: 16.5, width: roadW },
-      { x1: 17, z1: 16.5, x2: 17, z2: 0, width: roadW },
-      { x1: 17, z1: 0, x2: -17, z2: 0, width: roadW },
-      { x1: -17, z1: 0, x2: -17, z2: -16.5, width: roadW },
-      { x1: -17, z1: -16.5, x2: 17, z2: -16.5, width: roadW },
-      { x1: 17, z1: -16.5, x2: 17, z2: 0, width: roadW },
-      { x1: -17, z1: 0, x2: -17, z2: 16.5, width: roadW },
-      { x1: 0, z1: -16.5, x2: 0, z2: 16.5, width: 4.3 },
+      { x1: -80, z1: 78, x2: 80, z2: 78, width: roadW },
+      { x1: 80, z1: 78, x2: 80, z2: 0, width: roadW },
+      { x1: 80, z1: 0, x2: -80, z2: 0, width: roadW + 0.6 },
+      { x1: -80, z1: 0, x2: -80, z2: -78, width: roadW },
+      { x1: -80, z1: -78, x2: 80, z2: -78, width: roadW },
+      { x1: 80, z1: -78, x2: 80, z2: 0, width: roadW },
+      { x1: -80, z1: 0, x2: -80, z2: 78, width: roadW },
+      { x1: 0, z1: -78, x2: 0, z2: 78, width: roadW },
+      { x1: -40, z1: -78, x2: -40, z2: 78, width: sideW },
+      { x1: 40, z1: -78, x2: 40, z2: 78, width: sideW },
     ];
-    candidateDriveways = [
-      { x1: -17, z1: 9, x2: -9, z2: 9, width: 3.5, isDriveway: true, label: 'Baker Cabin' },
-      { x1: 17, z1: -9, x2: 9, z2: -9, width: 3.5, isDriveway: true, label: 'Sawmill Shed' },
-      { x1: -17, z1: -9, x2: -9, z2: -9, width: 3.5, isDriveway: true, label: 'Clocktower' },
-      { x1: 17, z1: 9, x2: 9, z2: 9, width: 3.5, isDriveway: true, label: 'Hearth Inn' },
-      { x1: 0, z1: -16.5, x2: -8, z2: -21, width: 3.5, isDriveway: true, label: 'North Look' },
+    candidateStops = [
+      { id: 'cs-1', name: 'Coral Hotel Hub', districtTag: 'West Loop', x: -40, z: 38, faceAngle: Math.PI * 0.5 },
+      { id: 'cs-2', name: 'Sunset Pier Stop', districtTag: 'East Loop', x: 40, z: -38, faceAngle: -Math.PI * 0.5 },
+      { id: 'cs-3', name: 'Flamingo Terminal', districtTag: 'North Side', x: -40, z: -38, faceAngle: Math.PI * 0.5 },
+      { id: 'cs-4', name: 'Neon Club Plaza', districtTag: 'South Ave', x: 40, z: 38, faceAngle: -Math.PI * 0.5 },
+      { id: 'cs-5', name: 'Bay Overlook', districtTag: 'North End', x: 0, z: -78, faceAngle: 0 },
+      { id: 'cs-6', name: 'Central Busway', districtTag: 'Midtown', x: 0, z: 0, faceAngle: Math.PI },
     ];
   } else if (draft.pattern === 'plaza') {
-    spawn = { x: -18, z: 15, heading: Math.PI * 0.5 };
+    spawn = { x: -78, z: 72, heading: Math.PI * 0.5 };
     roads = [
-      { x1: -7.5, z1: 0, x2: 7.5, z2: 0, width: 9.4 },
-      { x1: -19, z1: 0, x2: 19, z2: 0, width: roadW },
-      { x1: 0, z1: -19, x2: 0, z2: 19, width: roadW },
-      { x1: -18, z1: 15, x2: 18, z2: 15, width: roadW },
-      { x1: -18, z1: 0, x2: -18, z2: 15, width: roadW },
-      { x1: 18, z1: 0, x2: 18, z2: 15, width: roadW },
+      { x1: -22, z1: 0, x2: 22, z2: 0, width: 13.5 },
+      { x1: -82, z1: 0, x2: 82, z2: 0, width: roadW + 0.8 },
+      { x1: 0, z1: -82, x2: 0, z2: 82, width: roadW + 0.8 },
+      { x1: -78, z1: 72, x2: 78, z2: 72, width: roadW },
+      { x1: -78, z1: -72, x2: 78, z2: -72, width: roadW },
+      { x1: -78, z1: -72, x2: -78, z2: 72, width: roadW },
+      { x1: 78, z1: -72, x2: 78, z2: 72, width: roadW },
+      { x1: -40, z1: -72, x2: -40, z2: 72, width: sideW },
+      { x1: 40, z1: -72, x2: 40, z2: 72, width: sideW },
+      { x1: -78, z1: -36, x2: 78, z2: -36, width: sideW },
+      { x1: -78, z1: 36, x2: 78, z2: 36, width: sideW },
     ];
-    candidateDriveways = [
-      { x1: -12, z1: 0, x2: -12, z2: -13, width: 3.6, isDriveway: true, label: 'Market Bakery' },
-      { x1: 12, z1: 0, x2: 12, z2: -13, width: 3.6, isDriveway: true, label: 'Cocoa Café' },
-      { x1: 0, z1: -19, x2: -10, z2: -19, width: 3.5, isDriveway: true, label: 'Town Hall' },
-      { x1: 0, z1: -19, x2: 10, z2: -19, width: 3.5, isDriveway: true, label: 'Post Depot' },
-      { x1: 0, z1: 15, x2: 0, z2: 21, width: 3.5, isDriveway: true, label: 'South Gate' },
+    candidateStops = [
+      { id: 'cs-1', name: 'Wynwood Bakery', districtTag: 'Midtown', x: -40, z: -36, faceAngle: 0 },
+      { id: 'cs-2', name: 'Espresso Lounge', districtTag: 'East Strip', x: 40, z: -36, faceAngle: 0 },
+      { id: 'cs-3', name: 'City Hall', districtTag: 'Civic Center', x: -40, z: 36, faceAngle: Math.PI },
+      { id: 'cs-4', name: 'Vice Records', districtTag: 'North Mall', x: 40, z: 36, faceAngle: Math.PI },
+      { id: 'cs-5', name: 'Plaza Arcade', districtTag: 'South Gate', x: 0, z: 72, faceAngle: Math.PI },
+      { id: 'cs-6', name: 'Downtown Square', districtTag: 'Core', x: 0, z: 0, faceAngle: 0 },
     ];
   } else if (draft.pattern === 'switchback') {
-    spawn = { x: -19, z: 18, heading: Math.PI * 0.5 };
+    spawn = { x: -80, z: 80, heading: Math.PI * 0.5 };
     roads = [
-      { x1: -19, z1: 18, x2: 18, z2: 18, width: roadW },
-      { x1: 18, z1: 18, x2: 18, z2: 5, width: roadW },
-      { x1: 18, z1: 5, x2: -18, z2: 5, width: roadW },
-      { x1: -18, z1: 5, x2: -18, z2: -7, width: roadW },
-      { x1: -18, z1: -7, x2: 18, z2: -7, width: roadW },
-      { x1: 18, z1: -7, x2: 18, z2: -18, width: roadW },
-      { x1: 18, z1: -18, x2: -17, z2: -18, width: roadW },
+      { x1: -80, z1: 80, x2: 80, z2: 80, width: roadW },
+      { x1: 80, z1: 80, x2: 80, z2: 26, width: roadW },
+      { x1: 80, z1: 26, x2: -80, z2: 26, width: roadW },
+      { x1: -80, z1: 26, x2: -80, z2: -26, width: roadW },
+      { x1: -80, z1: -26, x2: 80, z2: -26, width: roadW },
+      { x1: 80, z1: -26, x2: 80, z2: -80, width: roadW },
+      { x1: 80, z1: -80, x2: -80, z2: -80, width: roadW },
+      { x1: 0, z1: -80, x2: 0, z2: 80, width: sideW },
+      { x1: -40, z1: -80, x2: -40, z2: 80, width: sideW },
+      { x1: 40, z1: -80, x2: 40, z2: 80, width: sideW },
     ];
-    candidateDriveways = [
-      { x1: 0, z1: 18, x2: 0, z2: 11.5, width: 3.5, isDriveway: true, label: 'Pine Chalet' },
-      { x1: 0, z1: -7, x2: 0, z2: -13, width: 3.5, isDriveway: true, label: 'Summit Lodge' },
-      { x1: -18, z1: -7, x2: -18, z2: -15.5, width: 3.6, isDriveway: true, label: 'Lift Station' },
-      { x1: -10, z1: 5, x2: -10, z2: 11.5, width: 3.5, isDriveway: true, label: 'Ranger Post' },
-      { x1: 10, z1: -18, x2: 10, z2: -12, width: 3.5, isDriveway: true, label: 'Lookout' },
+    candidateStops = [
+      { id: 'cs-1', name: 'Palm Suites', districtTag: 'Terrace', x: 0, z: 26, faceAngle: Math.PI },
+      { id: 'cs-2', name: 'Skyline Club', districtTag: 'Overlook', x: 0, z: -26, faceAngle: 0 },
+      { id: 'cs-3', name: 'Marina Depot', districtTag: 'West Pier', x: -80, z: -26, faceAngle: Math.PI * 0.5 },
+      { id: 'cs-4', name: 'Cabana Cafe', districtTag: 'East Bend', x: 80, z: 26, faceAngle: -Math.PI * 0.5 },
+      { id: 'cs-5', name: 'Causeway Gate', districtTag: 'South Bay', x: -40, z: -80, faceAngle: 0 },
+      { id: 'cs-6', name: 'Ocean Overpass', districtTag: 'North Strip', x: 40, z: 80, faceAngle: Math.PI },
     ];
   } else {
-    // cloverleaf
-    spawn = { x: 0, z: 19, heading: Math.PI };
+    spawn = { x: 0, z: 82, heading: Math.PI };
     roads = [
-      { x1: -18.5, z1: 18.5, x2: 18.5, z2: 18.5, width: roadW },
-      { x1: 18.5, z1: 18.5, x2: 18.5, z2: -18.5, width: roadW },
-      { x1: 18.5, z1: -18.5, x2: -18.5, z2: -18.5, width: roadW },
-      { x1: -18.5, z1: -18.5, x2: -18.5, z2: 18.5, width: roadW },
-      { x1: -18.5, z1: 0, x2: 0, z2: -18.5, width: 4.3 },
-      { x1: 0, z1: -18.5, x2: 18.5, z2: 0, width: 4.3 },
-      { x1: 18.5, z1: 0, x2: 0, z2: 18.5, width: 4.3 },
-      { x1: 0, z1: 18.5, x2: -18.5, z2: 0, width: 4.3 },
-      { x1: -5, z1: 0, x2: 5, z2: 0, width: 7.8 },
+      { x1: -82, z1: 82, x2: 82, z2: 82, width: roadW + 0.6 },
+      { x1: 82, z1: 82, x2: 82, z2: -82, width: roadW + 0.6 },
+      { x1: 82, z1: -82, x2: -82, z2: -82, width: roadW + 0.6 },
+      { x1: -82, z1: -82, x2: -82, z2: 82, width: roadW + 0.6 },
+      { x1: -82, z1: 0, x2: 0, z2: -82, width: sideW + 0.4 },
+      { x1: 0, z1: -82, x2: 82, z2: 0, width: sideW + 0.4 },
+      { x1: 82, z1: 0, x2: 0, z2: 82, width: sideW + 0.4 },
+      { x1: 0, z1: 82, x2: -82, z2: 0, width: sideW + 0.4 },
+      { x1: -82, z1: 0, x2: 82, z2: 0, width: roadW },
+      { x1: 0, z1: -82, x2: 0, z2: 82, width: roadW },
+      { x1: -18, z1: 0, x2: 18, z2: 0, width: 13.0 },
     ];
-    candidateDriveways = [
-      { x1: -18.5, z1: 9.5, x2: -11, z2: 9.5, width: 3.5, isDriveway: true, label: 'West Hearth' },
-      { x1: 18.5, z1: -9.5, x2: 11, z2: -9.5, width: 3.5, isDriveway: true, label: 'East Spire' },
-      { x1: 0, z1: -18.5, x2: 0, z2: -10.5, width: 3.5, isDriveway: true, label: 'Frost Chapel' },
-      { x1: 18.5, z1: 9.5, x2: 11, z2: 9.5, width: 3.5, isDriveway: true, label: 'Alpine Guild' },
-      { x1: -18.5, z1: -9.5, x2: -11, z2: -9.5, width: 3.5, isDriveway: true, label: 'Ski Garage' },
+    candidateStops = [
+      { id: 'cs-1', name: 'Star Island Club', districtTag: 'Center', x: 0, z: 0, faceAngle: Math.PI },
+      { id: 'cs-2', name: 'West Yachts', districtTag: 'Bayfront', x: -41, z: 41, faceAngle: Math.PI * 0.25 },
+      { id: 'cs-3', name: 'East Spire', districtTag: 'Condos', x: 41, z: -41, faceAngle: -Math.PI * 0.75 },
+      { id: 'cs-4', name: 'North Pier', districtTag: 'Marina', x: 0, z: -82, faceAngle: 0 },
+      { id: 'cs-5', name: 'Beach Resort', districtTag: 'South Ave', x: 82, z: 82, faceAngle: -Math.PI * 0.75 },
+      { id: 'cs-6', name: 'West Harbor', districtTag: 'Slipway', x: -82, z: 0, faceAngle: Math.PI * 0.5 },
     ];
   }
 
-  const driveways = candidateDriveways.slice(0, Math.max(2, Math.min(5, draft.drivewayCount)));
-  const allRoads = [...roads, ...driveways];
+  const requiredFares = Math.max(2, Math.min(6, Math.round(draft.drivewayCount)));
 
-  // Place drifts along main corridors away from truck spawn
   const drifts: DriftPile[] = [];
-  for (let i = 0; i < Math.min(8, roads.length); i++) {
-    const seg = roads[i];
-    const t = 0.28 + ((i * 0.23) % 0.45);
-    const dx = seg.x1 + (seg.x2 - seg.x1) * t;
-    const dz = seg.z1 + (seg.z2 - seg.z1) * t;
-    if (Math.hypot(dx - spawn.x, dz - spawn.z) < 5.5) continue;
-    drifts.push({
-      x: Number(dx.toFixed(2)),
-      z: Number(dz.toFixed(2)),
-      radius: Number((2.3 + (draft.snowDepthMultiplier - 0.75) * 1.1).toFixed(2)),
-      height: Number((0.75 + (draft.snowDepthMultiplier - 0.75) * 0.75).toFixed(2)),
-    });
+  if (draft.hasIcePatches) {
+    for (let i = 0; i < Math.min(12, roads.length); i++) {
+      const seg = roads[i];
+      if (seg.isDriveway) continue;
+      const t = 0.24 + ((i * 0.27) % 0.52);
+      const dx = seg.x1 + (seg.x2 - seg.x1) * t;
+      const dz = seg.z1 + (seg.z2 - seg.z1) * t;
+      if (Math.hypot(dx - spawn.x, dz - spawn.z) < 10) continue;
+      drifts.push({
+        x: Number(dx.toFixed(2)),
+        z: Number(dz.toFixed(2)),
+        radius: 3.6,
+        height: 0.16,
+      });
+    }
   }
 
-  const candidateCabins: CabinPlacement[] = [
-    { x: -24, z: 11.5, rotationY: Math.PI * 0.5, variant: 0, scale: 1.06 },
-    { x: 24, z: -11.5, rotationY: -Math.PI * 0.5, variant: 1, scale: 1.08 },
-    { x: -24, z: -11.5, rotationY: Math.PI * 0.5, variant: 2, scale: 1.04 },
-    { x: 24, z: 11.5, rotationY: -Math.PI * 0.5, variant: 0, scale: 1.04 },
-    { x: -7.5, z: -24, rotationY: 0, variant: 1, scale: 1.05 },
-    { x: 7.5, z: -24, rotationY: 0, variant: 2, scale: 1.05 },
-    { x: -13, z: 24, rotationY: Math.PI, variant: 2, scale: 1.02 },
-    { x: 13, z: 24, rotationY: Math.PI, variant: 0, scale: 1.02 },
-    { x: -6.5, z: 9.5, rotationY: Math.PI, variant: 0, scale: 0.96 },
-    { x: 6.5, z: -9.5, rotationY: 0, variant: 1, scale: 0.98 },
+  const blockAnchors: [number, number][] = [
+    [-60, -60],
+    [-20, -60],
+    [20, -60],
+    [60, -60],
+    [-60, -20],
+    [-20, -20],
+    [20, -20],
+    [60, -20],
+    [-60, 20],
+    [-20, 20],
+    [20, 20],
+    [60, 20],
+    [-60, 60],
+    [-20, 60],
+    [20, 60],
+    [60, 60],
   ];
 
-  const cabins = candidateCabins
+  const cabins: CabinPlacement[] = blockAnchors
+    .map(([bx, bz], i): CabinPlacement => ({
+      x: bx,
+      z: bz,
+      rotationY: (i % 4) * (Math.PI * 0.5),
+      variant: (i % 3) as 0 | 1 | 2,
+      scale: 1.25 + (i % 4) * 0.15,
+    }))
     .filter((c) =>
-      allRoads.every(
-        (r) => distToSegment(c.x, c.z, r.x1, r.z1, r.x2, r.z2) > r.width * 0.5 + 3.1,
+      roads.every(
+        (r) => distToSegment(c.x, c.z, r.x1, r.z1, r.x2, r.z2) > r.width * 0.5 + 5.0,
       ),
     )
-    .slice(0, 6);
+    .slice(0, 14);
 
   const candidateLamps: LampPlacement[] = [
-    { x: -12, z: 12, rotationY: 0 },
-    { x: 12, z: 12, rotationY: 0 },
-    { x: -12, z: -12, rotationY: 0 },
-    { x: 12, z: -12, rotationY: 0 },
-    { x: -21.5, z: 0, rotationY: Math.PI * 0.5 },
-    { x: 21.5, z: 0, rotationY: -Math.PI * 0.5 },
-    { x: 0, z: 21.5, rotationY: Math.PI },
-    { x: 0, z: -21.5, rotationY: 0 },
+    { x: -48, z: 48, rotationY: 0 },
+    { x: 48, z: 48, rotationY: 0 },
+    { x: -48, z: -48, rotationY: 0 },
+    { x: 48, z: -48, rotationY: 0 },
+    { x: -88, z: 0, rotationY: Math.PI * 0.5 },
+    { x: 88, z: 0, rotationY: -Math.PI * 0.5 },
+    { x: 0, z: 88, rotationY: Math.PI },
+    { x: 0, z: -88, rotationY: 0 },
   ];
 
-  const lamps = candidateLamps
-    .filter((l) =>
-      allRoads.every(
-        (r) => distToSegment(l.x, l.z, r.x1, r.z1, r.x2, r.z2) > r.width * 0.5 + 1.2,
-      ),
-    )
-    .slice(0, 6);
+  const lamps = candidateLamps.filter((l) =>
+    roads.every(
+      (r) => distToSegment(l.x, l.z, r.x1, r.z1, r.x2, r.z2) > r.width * 0.5 + 1.8,
+    ),
+  );
 
   const timeMeta =
     CUSTOM_TIME_OPTIONS.find((t) => t.id === draft.timePreset) ?? CUSTOM_TIME_OPTIONS[2];
@@ -272,22 +301,23 @@ export function buildCustomStageConfig(draft: CustomSectorDraft): StageConfig {
     index: 0,
     name: safeName,
     subtitle: `${layoutMeta.label} · ${timeMeta.label} · ${
-      draft.hasIcePatches ? 'Black Ice' : 'Clean Grip'
+      draft.hasIcePatches ? 'Wet Asphalt' : 'Dry Tarmac'
     }`,
-    targetClearPct: Math.max(45, Math.min(85, Math.round(draft.targetClearPct))),
+    requiredFares,
+    targetClearPct: 100,
     snowDepthMultiplier: Number(draft.snowDepthMultiplier.toFixed(2)),
     baseSnowfall: Number((draft.snowfallPct / 100).toFixed(2)),
     startTimeOfDay: timeMeta.startTimeOfDay,
     dayCycleSpeed: 0.0022,
     hasIcePatches: draft.hasIcePatches,
     spawn,
-    roads: allRoads,
+    roads,
+    stops: candidateStops,
     drifts,
     cabins,
     lamps,
-    parTimeSec: Math.round(70 + draft.targetClearPct * 0.45 + draft.snowDepthMultiplier * 18),
-    timeLimitSec:
-      Math.round((135 + draft.targetClearPct * 0.9 + draft.snowDepthMultiplier * 22) / 5) * 5,
-    rewardBonus: Math.round(130 + draft.targetClearPct * 1.4 + (draft.hasIcePatches ? 40 : 0)),
+    parTimeSec: Math.round(90 + requiredFares * 20),
+    timeLimitSec: 300,
+    rewardBonus: Math.round(150 + requiredFares * 30 + (draft.hasIcePatches ? 45 : 0)),
   };
 }

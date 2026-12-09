@@ -88,6 +88,19 @@ export interface CrateReward {
   alreadyClaimed?: boolean;
 }
 
+export interface RadioTrackDef {
+  id: string;
+  title: string;
+  stationName: string;
+  frequency: string;
+  bpm: number;
+  vibe: string;
+  chords: number[][];
+  bassline: number[];
+  arpNotes: number[];
+  cutoffHz: number;
+}
+
 export interface GameSettings {
   theme: ThemeMode;
   engineVroom: EngineVolumeMode;
@@ -99,6 +112,8 @@ export interface GameSettings {
   steering: SteeringMode;
   speedUnit: SpeedUnit;
   showCallouts: boolean;
+  radioEnabled: boolean;
+  radioTrackIndex: number;
 }
 
 export type LeaderboardRegion = 'NA' | 'EU' | 'APAC' | 'LATAM' | 'MEA';
@@ -150,6 +165,15 @@ export interface RoadSegment {
   label?: string;
 }
 
+export interface CityStop {
+  id: string;
+  name: string;
+  districtTag: string;
+  x: number;
+  z: number;
+  faceAngle: number;
+}
+
 export interface DriftPile {
   x: number;
   z: number;
@@ -176,15 +200,17 @@ export interface StageConfig {
   index: number;
   name: string;
   subtitle: string;
+  requiredFares: number;
   targetClearPct: number;
   snowDepthMultiplier: number;
   baseSnowfall: number;
   startTimeOfDay: number; // 0..1 (0.25 = dawn, 0.5 = noon, 0.75 = dusk, 0.0/1.0 = night)
   dayCycleSpeed: number; // full cycles per second
-  hasIcePatches: boolean;
+  hasIcePatches: boolean; // coastal rain slicks / wet tarmac
   spawn: { x: number; z: number; heading: number };
   roads: RoadSegment[];
-  drifts: DriftPile[];
+  stops: CityStop[];
+  drifts: DriftPile[]; // kept as wet-puddle slick zones on roads
   cabins: CabinPlacement[];
   lamps: LampPlacement[];
   parTimeSec: number;
@@ -192,7 +218,7 @@ export interface StageConfig {
   rewardBonus: number;
 }
 
-export type TimePhaseLabel = 'Dawn' | 'Alpine Noon' | 'Golden Dusk' | 'Lantern Night';
+export type TimePhaseLabel = 'Miami Dawn' | 'Vice Noon' | 'Neon Dusk' | 'Vice Night';
 
 export interface FloatingCallout {
   id: number;
@@ -204,12 +230,61 @@ export interface FloatingCallout {
   age: number;
 }
 
+export interface PassengerFareOffer {
+  id: string;
+  passengerName: string;
+  passengerCount: number;
+  passengerNames: string[];
+  groupColors: string[];
+  avatarColor: string;
+  pickupStopName: string;
+  destinationStopName: string;
+  destinationTag: string;
+  distanceMeters: number;
+  estimatedFare: number;
+  vibeNote: string;
+  canInviteNow: boolean;
+}
+
+export interface ActiveTripHud {
+  passengerName: string;
+  passengerCount: number;
+  passengerNames: string[];
+  groupColors: string[];
+  pickupStopName: string;
+  destinationStopName: string;
+  destinationTag: string;
+  distanceMeters: number;
+  currentFare: number;
+  tipBonus: number;
+  vipSatisfactionPct: number;
+  inDropoffZone: boolean;
+  needsSlowDown: boolean;
+}
+
+export interface MiniMapBeacon {
+  x: number;
+  z: number;
+  kind: 'pickup' | 'dropoff' | 'police';
+  label: string;
+}
+
+export interface MiniMapState {
+  playerX: number;
+  playerZ: number;
+  playerHeading: number;
+  roads: RoadSegment[];
+  beacons: MiniMapBeacon[];
+}
+
 export interface HudSnapshot {
   stageIndex: number;
   stageName: string;
   stageSubtitle: string;
   clearedPct: number;
   targetPct: number;
+  faresCompleted: number;
+  faresTarget: number;
   snowBucks: number;
   shiftEarnings: number;
   shiftScore: number;
@@ -227,8 +302,18 @@ export interface HudSnapshot {
   levelRemainingSec: number;
   drivewaysCleared: number;
   drivewaysTotal: number;
+  nearbyFareOffer: PassengerFareOffer | null;
+  activeTrip: ActiveTripHud | null;
+  policeCallRemainingSec: number | null;
+  policeChaseActive: boolean;
+  policeDistanceMeters: number | null;
+  miniMap: MiniMapState;
   cameraView: CameraViewMode;
-  cameraViewRemainingSec: Record<CameraViewMode, number>;
+  radioEnabled: boolean;
+  radioTrackIndex: number;
+  radioStationLabel: string;
+  radioTrackTitle: string;
+  djAnnouncement: string | null;
   callouts: FloatingCallout[];
 }
 
@@ -237,6 +322,9 @@ export interface StageResult {
   stageIndex: number;
   stageName: string;
   clearedPct: number;
+  faresCompleted: number;
+  faresTarget: number;
+  avgVipRatingPct: number;
   elapsedSec: number;
   clearTimeMs: number;
   shiftScore: number;

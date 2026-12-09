@@ -13,11 +13,11 @@ import { DriverProfile, googleSignIn, initAuth, logout } from './game/auth';
 import { FrostlineEngine } from './game/engine';
 import {
   BLADE_STYLES,
-  CAMERA_VIEW_TIME_LIMIT_SEC,
   DEFAULT_SETTINGS,
   DEFAULT_UPGRADES,
   PAINT_BUY_COST,
   ROOF_GEARS,
+  SYNTHWAVE_RADIO_TRACKS,
   UNDERGLOW_OPTIONS,
   buildLevelCrateReward,
   createDefaultSave,
@@ -51,6 +51,8 @@ const INITIAL_HUD: HudSnapshot = {
   stageSubtitle: STAGES[0].subtitle,
   clearedPct: 0,
   targetPct: STAGES[0].targetClearPct,
+  faresCompleted: 0,
+  faresTarget: STAGES[0].requiredFares,
   snowBucks: 0,
   shiftEarnings: 0,
   shiftScore: 0,
@@ -61,21 +63,31 @@ const INITIAL_HUD: HudSnapshot = {
   isDrifting: false,
   speedKmh: 0,
   timeOfDay: STAGES[0].startTimeOfDay,
-  timePhase: 'Dawn',
+  timePhase: 'Miami Dawn',
   snowfallIntensity: STAGES[0].baseSnowfall,
   elapsedSec: 0,
   levelTimeLimitSec: STAGES[0].timeLimitSec,
   levelRemainingSec: STAGES[0].timeLimitSec,
   drivewaysCleared: 0,
-  drivewaysTotal: 3,
-  cameraView: 'normal',
-  cameraViewRemainingSec: {
-    normal: CAMERA_VIEW_TIME_LIMIT_SEC,
-    inside: CAMERA_VIEW_TIME_LIMIT_SEC,
-    chase: CAMERA_VIEW_TIME_LIMIT_SEC,
-    side: CAMERA_VIEW_TIME_LIMIT_SEC,
-    topdown: CAMERA_VIEW_TIME_LIMIT_SEC,
+  drivewaysTotal: STAGES[0].requiredFares,
+  nearbyFareOffer: null,
+  activeTrip: null,
+  policeCallRemainingSec: null,
+  policeChaseActive: false,
+  policeDistanceMeters: null,
+  miniMap: {
+    playerX: STAGES[0].spawn.x,
+    playerZ: STAGES[0].spawn.z,
+    playerHeading: STAGES[0].spawn.heading,
+    roads: STAGES[0].roads,
+    beacons: [],
   },
+  cameraView: 'chase',
+  radioEnabled: DEFAULT_SETTINGS.radioEnabled,
+  radioTrackIndex: DEFAULT_SETTINGS.radioTrackIndex,
+  radioStationLabel: `${SYNTHWAVE_RADIO_TRACKS[0].stationName} · ${SYNTHWAVE_RADIO_TRACKS[0].frequency}`,
+  radioTrackTitle: SYNTHWAVE_RADIO_TRACKS[0].title,
+  djAnnouncement: null,
   callouts: [],
 };
 
@@ -98,8 +110,8 @@ export default function App() {
   const [leaderboardHighlightId, setLeaderboardHighlightId] = useState<string | null>(null);
   const [lastRunIsPersonalBest, setLastRunIsPersonalBest] = useState<boolean>(false);
   const [pausedShiftActive, setPausedShiftActive] = useState<boolean>(false);
-  const [viewsExpired, setViewsExpired] = useState<boolean>(false);
   const [levelExpired, setLevelExpired] = useState<boolean>(false);
+  const [apprehended, setApprehended] = useState<boolean>(false);
 
   const screenRef = useRef<GameScreen>(screen);
   screenRef.current = screen;
@@ -125,11 +137,11 @@ export default function App() {
   const pausedShiftActiveRef = useRef<boolean>(pausedShiftActive);
   pausedShiftActiveRef.current = pausedShiftActive;
 
-  const viewsExpiredRef = useRef<boolean>(viewsExpired);
-  viewsExpiredRef.current = viewsExpired;
-
   const levelExpiredRef = useRef<boolean>(levelExpired);
   levelExpiredRef.current = levelExpired;
+
+  const apprehendedRef = useRef<boolean>(apprehended);
+  apprehendedRef.current = apprehended;
 
   const hydratedUidRef = useRef<string | null>(null);
   const prevUidRef = useRef<string | null>(null);
@@ -171,8 +183,8 @@ export default function App() {
       setCustomStage(null);
       setStageResult(null);
       setPausedShiftActive(false);
-      setViewsExpired(false);
       setLevelExpired(false);
+      setApprehended(false);
       syncEngineWithSave(fresh, 0, !startPlayingImmediately);
       if (startPlayingImmediately) {
         engineRef.current?.initAudioOnInteraction();
@@ -245,8 +257,8 @@ export default function App() {
         setCustomStage(null);
         setStageResult(null);
         setPausedShiftActive(false);
-        setViewsExpired(false);
         setLevelExpired(false);
+        setApprehended(false);
         syncEngineWithSave(nextSave, targetStage, screenRef.current !== 'playing');
       })
       .catch((err) => {
@@ -318,8 +330,8 @@ export default function App() {
     setCustomStage(null);
     setStageResult(null);
     setPausedShiftActive(false);
-    setViewsExpired(false);
     setLevelExpired(false);
+    setApprehended(false);
     engineRef.current?.initAudioOnInteraction();
     engineRef.current?.loadStage(idx, true);
     setScreen('playing');
@@ -329,8 +341,8 @@ export default function App() {
     setCustomStage(stage);
     setStageResult(null);
     setPausedShiftActive(false);
-    setViewsExpired(false);
     setLevelExpired(false);
+    setApprehended(false);
     engineRef.current?.initAudioOnInteraction();
     engineRef.current?.loadCustomStage(stage, true);
     setScreen('playing');
@@ -470,8 +482,8 @@ export default function App() {
             setScreen('paused');
           } else if (
             screenRef.current === 'paused' &&
-            !viewsExpiredRef.current &&
-            !levelExpiredRef.current
+            !levelExpiredRef.current &&
+            !apprehendedRef.current
           ) {
             setPausedShiftActive(false);
             setScreen('playing');
@@ -496,12 +508,22 @@ export default function App() {
             },
           }));
         },
-        onAllCameraViewsExpired: () => {
-          setViewsExpired(true);
-          setScreen('paused');
+        onRadioChanged: (enabled, trackIndex) => {
+          setSave((prev) => ({
+            ...prev,
+            settings: {
+              ...prev.settings,
+              radioEnabled: enabled,
+              radioTrackIndex: trackIndex,
+            },
+          }));
         },
         onLevelTimeExpired: () => {
           setLevelExpired(true);
+          setScreen('paused');
+        },
+        onApprehended: () => {
+          setApprehended(true);
           setScreen('paused');
         },
       },
@@ -797,6 +819,21 @@ export default function App() {
               handleUpdateSettings({ cameraView: next });
             }
           }}
+          onInvitePassenger={() => {
+            engineRef.current?.inviteNearbyPassenger();
+          }}
+          onHonkHorn={() => {
+            engineRef.current?.honkHorn();
+          }}
+          onToggleRadio={() => {
+            engineRef.current?.toggleRadio();
+          }}
+          onCycleRadioTrack={(delta) => {
+            engineRef.current?.cycleRadioTrack(delta);
+          }}
+          onSelectRadioTrack={(index) => {
+            engineRef.current?.setRadioTrack(index);
+          }}
         />
       )}
 
@@ -805,13 +842,13 @@ export default function App() {
         <PauseModal
           stageName={hud.stageName}
           muted={save.muted}
-          viewsExpired={viewsExpired}
           levelExpired={levelExpired}
+          apprehended={apprehended}
           levelRemainingSec={hud.levelRemainingSec}
-          clearedPct={hud.clearedPct}
-          targetPct={hud.targetPct}
+          faresCompleted={hud.faresCompleted}
+          faresTarget={hud.faresTarget}
           onResume={() => {
-            if (viewsExpired || levelExpired) return;
+            if (levelExpired || apprehended) return;
             setPausedShiftActive(false);
             setScreen('playing');
           }}
@@ -829,8 +866,8 @@ export default function App() {
           onToggleMute={handleToggleMute}
           onQuitToTitle={() => {
             setPausedShiftActive(false);
-            setViewsExpired(false);
             setLevelExpired(false);
+            setApprehended(false);
             setCustomStage(null);
             if (!driver && guestFinishedCampaignRef.current) {
               resetGuestCampaign(false);
@@ -962,9 +999,6 @@ export default function App() {
           save={save}
           driver={driver}
           timePhase={hud.timePhase}
-          cameraViewRemainingSec={
-            screen === 'playing' || screen === 'paused' ? hud.cameraViewRemainingSec : undefined
-          }
           onClose={() => setSettingsOpen(false)}
           onToggleMute={handleToggleMute}
           onUpdateSettings={handleUpdateSettings}

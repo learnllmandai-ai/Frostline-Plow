@@ -20,6 +20,11 @@ export interface ProceduralTextures {
   rockMap: THREE.CanvasTexture;
   rockNormalMap: THREE.DataTexture;
   rockRoughnessMap: THREE.DataTexture;
+  towerFacadeMap: THREE.CanvasTexture;
+  towerFacadeNormalMap: THREE.DataTexture;
+  towerFacadeRoughnessMap: THREE.DataTexture;
+  busPanelNormalMap: THREE.DataTexture;
+  speedBreakerMap: THREE.CanvasTexture;
   contactShadowMap: THREE.CanvasTexture;
 }
 
@@ -82,7 +87,6 @@ function heightCanvasToNormalMap(
   return tex;
 }
 
-// Derives a linear grayscale PBR roughness map from a height canvas (recesses rougher, ridges smoother)
 function heightCanvasToRoughnessMap(
   heightCanvas: HTMLCanvasElement,
   minRough: number,
@@ -120,8 +124,8 @@ function heightCanvasToRoughnessMap(
 }
 
 export function createProceduralTextures(maxAnisotropy: number): ProceduralTextures {
-  // 1. High-Res 1024x1024 Cobblestone Albedo + Normal Map
-  const cobbleSize = 1024;
+  // 1. Clean Light Coastal Sidewalk Pavers (cobbleMap / cobbleNormalMap)
+  const cobbleSize = 512;
   const cobbleCanvas = document.createElement('canvas');
   cobbleCanvas.width = cobbleSize;
   cobbleCanvas.height = cobbleSize;
@@ -132,90 +136,87 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   cobbleHeightCanvas.height = cobbleSize;
   const chctx = cobbleHeightCanvas.getContext('2d')!;
 
-  cctx.fillStyle = '#293240';
+  cctx.fillStyle = '#9ea8b6';
   cctx.fillRect(0, 0, cobbleSize, cobbleSize);
-  chctx.fillStyle = '#242424';
+  chctx.fillStyle = '#404040';
   chctx.fillRect(0, 0, cobbleSize, cobbleSize);
 
-  const rows = 16;
-  const cols = 14;
+  const rows = 8;
+  const cols = 8;
   const cellH = cobbleSize / rows;
   const cellW = cobbleSize / cols;
   for (let r = 0; r < rows; r++) {
     const offset = (r % 2) * (cellW * 0.5);
     for (let c = -1; c <= cols; c++) {
-      const jitter = (hash2d(r + 11, c + 23) - 0.5) * 6;
-      const x = c * cellW + offset + 4 + jitter;
-      const y = r * cellH + 4;
-      const w = cellW - 8;
-      const h = cellH - 8;
-      const shade = 60 + Math.floor(hash2d(r * 7, c * 13) * 38);
-      cctx.fillStyle = `rgb(${shade}, ${shade + 8}, ${shade + 18})`;
-      cctx.beginPath();
-      cctx.roundRect(x, y, w, h, 12);
-      cctx.fill();
+      const x = c * cellW + offset + 3;
+      const y = r * cellH + 3;
+      const w = cellW - 6;
+      const h = cellH - 6;
+      const warm = Math.floor(hash2d(r * 7, c * 13) * 16);
+      cctx.fillStyle = `rgb(${204 + warm}, ${200 + warm}, ${194 + warm})`;
+      cctx.fillRect(x, y, w, h);
 
-      cctx.fillStyle = 'rgba(218, 234, 250, 0.16)';
-      cctx.fillRect(x + 6, y + 3, w - 12, 4);
+      cctx.fillStyle = 'rgba(255, 252, 245, 0.28)';
+      cctx.fillRect(x + 2, y + 2, w - 4, 3);
 
-      const hVal = 175 + Math.floor(hash2d(r * 3, c * 19) * 65);
+      const hVal = 195 + Math.floor(hash2d(r * 3, c * 19) * 35);
       chctx.fillStyle = `rgb(${hVal},${hVal},${hVal})`;
-      chctx.beginPath();
-      chctx.roundRect(x + 2, y + 2, w - 4, h - 4, 10);
-      chctx.fill();
+      chctx.fillRect(x + 1, y + 1, w - 2, h - 2);
     }
   }
   const cobbleMap = new THREE.CanvasTexture(cobbleCanvas);
   cobbleMap.colorSpace = THREE.SRGBColorSpace;
   cobbleMap.wrapS = THREE.RepeatWrapping;
   cobbleMap.wrapT = THREE.RepeatWrapping;
-  cobbleMap.repeat.set(14, 14);
+  cobbleMap.repeat.set(16, 16);
   cobbleMap.anisotropy = maxAnisotropy;
 
-  const cobbleNormalMap = heightCanvasToNormalMap(cobbleHeightCanvas, 3.6, maxAnisotropy, 14, 14);
+  const cobbleNormalMap = heightCanvasToNormalMap(cobbleHeightCanvas, 2.1, maxAnisotropy, 16, 16);
 
-  // 2. High-Res 512x512 Wind-Rippled Snow Sparkle + Normal Map
-  const snowSize = 512;
+  // 2. Dark Weathered Coastal Asphalt Aggregate (snowSparkleMap / snowNormalMap)
+  const roadSize = 512;
   const snowCanvas = document.createElement('canvas');
-  snowCanvas.width = snowSize;
-  snowCanvas.height = snowSize;
+  snowCanvas.width = roadSize;
+  snowCanvas.height = roadSize;
   const sctx = snowCanvas.getContext('2d')!;
   const snowHeightCanvas = document.createElement('canvas');
-  snowHeightCanvas.width = snowSize;
-  snowHeightCanvas.height = snowSize;
+  snowHeightCanvas.width = roadSize;
+  snowHeightCanvas.height = roadSize;
   const shctx = snowHeightCanvas.getContext('2d')!;
 
-  sctx.fillStyle = '#f3f8fd';
-  sctx.fillRect(0, 0, snowSize, snowSize);
-  shctx.fillStyle = '#808080';
-  shctx.fillRect(0, 0, snowSize, snowSize);
+  sctx.fillStyle = '#262c38';
+  sctx.fillRect(0, 0, roadSize, roadSize);
+  shctx.fillStyle = '#7e7e7e';
+  shctx.fillRect(0, 0, roadSize, roadSize);
 
-  for (let y = 0; y < snowSize; y += 2) {
-    const wave = Math.sin((y / snowSize) * Math.PI * 12) * 16;
-    const gVal = Math.max(0, Math.min(255, Math.round(128 + wave)));
-    shctx.fillStyle = `rgb(${gVal},${gVal},${gVal})`;
-    shctx.fillRect(0, y, snowSize, 2);
-  }
-  for (let i = 0; i < 3200; i++) {
-    const sx = hash2d(i, 1) * snowSize;
-    const sy = hash2d(i, 2) * snowSize;
-    const bright = hash2d(i, 3) > 0.45;
-    sctx.fillStyle = bright ? 'rgba(255,255,255,0.92)' : 'rgba(192,216,242,0.38)';
+  for (let i = 0; i < 6500; i++) {
+    const sx = hash2d(i, 1) * roadSize;
+    const sy = hash2d(i, 2) * roadSize;
+    const tone = hash2d(i, 3);
+    if (tone > 0.78) {
+      sctx.fillStyle = 'rgba(130, 142, 162, 0.35)';
+      shctx.fillStyle = '#b4b4b4';
+    } else if (tone > 0.35) {
+      sctx.fillStyle = 'rgba(56, 64, 78, 0.52)';
+      shctx.fillStyle = '#8e8e8e';
+    } else {
+      sctx.fillStyle = 'rgba(18, 22, 30, 0.55)';
+      shctx.fillStyle = '#525252';
+    }
     sctx.fillRect(sx, sy, 2, 2);
-    const hv = bright ? 172 : 104;
-    shctx.fillStyle = `rgb(${hv},${hv},${hv})`;
     shctx.fillRect(sx, sy, 2, 2);
   }
+
   const snowSparkleMap = new THREE.CanvasTexture(snowCanvas);
   snowSparkleMap.colorSpace = THREE.SRGBColorSpace;
   snowSparkleMap.wrapS = THREE.RepeatWrapping;
   snowSparkleMap.wrapT = THREE.RepeatWrapping;
-  snowSparkleMap.repeat.set(12, 12);
+  snowSparkleMap.repeat.set(3, 3);
   snowSparkleMap.anisotropy = maxAnisotropy;
 
-  const snowNormalMap = heightCanvasToNormalMap(snowHeightCanvas, 1.5, maxAnisotropy, 12, 12);
+  const snowNormalMap = heightCanvasToNormalMap(snowHeightCanvas, 1.9, maxAnisotropy, 3, 3);
 
-  // 3. High-Res 512x512 Alpine Timber Logs + Wood Grain Normal & Roughness Maps
+  // 3. Pastel Art Deco Stucco Facade + Architectural Relief (woodMap / woodNormalMap / woodRoughnessMap)
   const texSize = 512;
   const woodCanvas = document.createElement('canvas');
   woodCanvas.width = texSize;
@@ -226,59 +227,43 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   woodHeightCanvas.height = texSize;
   const whctx = woodHeightCanvas.getContext('2d')!;
 
-  wctx.fillStyle = '#8b5739';
+  wctx.fillStyle = '#f3ece4';
   wctx.fillRect(0, 0, texSize, texSize);
-  whctx.fillStyle = '#909090';
+  whctx.fillStyle = '#989898';
   whctx.fillRect(0, 0, texSize, texSize);
 
-  const plankH = 64;
-  for (let y = 0; y < texSize; y += plankH) {
-    const grad = wctx.createLinearGradient(0, y, 0, y + plankH);
-    grad.addColorStop(0, '#4f2c19');
-    grad.addColorStop(0.18, '#a06946');
-    grad.addColorStop(0.55, '#895638');
-    grad.addColorStop(0.9, '#57311c');
-    grad.addColorStop(1, '#321a0d');
-    wctx.fillStyle = grad;
-    wctx.fillRect(0, y, texSize, plankH);
+  const bandH = 64;
+  for (let y = 0; y < texSize; y += bandH) {
+    wctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+    wctx.fillRect(0, y + 4, texSize, 4);
+    wctx.fillStyle = 'rgba(120, 110, 128, 0.16)';
+    wctx.fillRect(0, y + bandH - 4, texSize, 4);
 
-    // Chinking mortar highlights along log seam
-    wctx.fillStyle = 'rgba(220, 212, 198, 0.25)';
-    wctx.fillRect(0, y + plankH - 4, texSize, 2);
-
-    const hGrad = whctx.createLinearGradient(0, y, 0, y + plankH);
-    hGrad.addColorStop(0, '#363636');
-    hGrad.addColorStop(0.5, '#ebebeb');
-    hGrad.addColorStop(1, '#2a2a2a');
-    whctx.fillStyle = hGrad;
-    whctx.fillRect(0, y, texSize, plankH);
-
-    for (let g = 0; g < 46; g++) {
-      const gy = y + 6 + hash2d(y, g) * (plankH - 12);
-      wctx.fillStyle = g % 2 === 0 ? 'rgba(48,24,12,0.24)' : 'rgba(215,172,126,0.13)';
-      wctx.fillRect(0, gy, texSize, 1.5);
-      whctx.fillStyle = g % 2 === 0 ? 'rgba(95,95,95,0.22)' : 'rgba(230,230,230,0.18)';
-      whctx.fillRect(0, gy, texSize, 1.5);
-    }
-
-    // Occasional timber knots
-    const knotX = (hash2d(y, 99) * 0.7 + 0.15) * texSize;
-    const knotY = y + plankH * 0.5;
-    wctx.fillStyle = 'rgba(48, 24, 12, 0.55)';
-    wctx.beginPath();
-    wctx.ellipse(knotX, knotY, 14, 7, 0.1, 0, Math.PI * 2);
-    wctx.fill();
+    whctx.fillStyle = '#d4d4d4';
+    whctx.fillRect(0, y + 2, texSize, 6);
+    whctx.fillStyle = '#565656';
+    whctx.fillRect(0, y + bandH - 4, texSize, 4);
   }
+  for (let i = 0; i < 2400; i++) {
+    const sx = hash2d(i, 19) * texSize;
+    const sy = hash2d(i, 23) * texSize;
+    wctx.fillStyle = hash2d(i, 29) > 0.5 ? 'rgba(255,255,255,0.12)' : 'rgba(130,120,130,0.08)';
+    wctx.fillRect(sx, sy, 3, 3);
+    const hv = 135 + Math.floor(hash2d(i, 31) * 40);
+    whctx.fillStyle = `rgb(${hv},${hv},${hv})`;
+    whctx.fillRect(sx, sy, 3, 3);
+  }
+
   const woodMap = new THREE.CanvasTexture(woodCanvas);
   woodMap.colorSpace = THREE.SRGBColorSpace;
   woodMap.wrapS = THREE.RepeatWrapping;
   woodMap.wrapT = THREE.RepeatWrapping;
   woodMap.anisotropy = maxAnisotropy;
 
-  const woodNormalMap = heightCanvasToNormalMap(woodHeightCanvas, 3.2, maxAnisotropy, 1, 1);
-  const woodRoughnessMap = heightCanvasToRoughnessMap(woodHeightCanvas, 0.62, 0.92, maxAnisotropy, 1, 1);
+  const woodNormalMap = heightCanvasToNormalMap(woodHeightCanvas, 2.2, maxAnisotropy, 1, 1);
+  const woodRoughnessMap = heightCanvasToRoughnessMap(woodHeightCanvas, 0.65, 0.9, maxAnisotropy, 1, 1);
 
-  // 4. High-Res 512x512 Overlapping Slate/Cedar Roof Shingles + Normal & Roughness Maps
+  // 4. Art Deco Rooftop Paneling & Trim (roofShingleMap / Normal / Roughness)
   const roofCanvas = document.createElement('canvas');
   roofCanvas.width = texSize;
   roofCanvas.height = texSize;
@@ -288,35 +273,24 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   roofHeightCanvas.height = texSize;
   const rfhctx = roofHeightCanvas.getContext('2d')!;
 
-  rfctx.fillStyle = '#332928';
+  rfctx.fillStyle = '#e5e7eb';
   rfctx.fillRect(0, 0, texSize, texSize);
-  rfhctx.fillStyle = '#505050';
+  rfhctx.fillStyle = '#8a8a8a';
   rfhctx.fillRect(0, 0, texSize, texSize);
 
-  const shingleRows = 12;
-  const shingleCols = 10;
-  const shH = texSize / shingleRows;
-  const shW = texSize / shingleCols;
-  for (let r = 0; r < shingleRows; r++) {
-    const off = (r % 2) * (shW * 0.5);
-    for (let c = -1; c <= shingleCols; c++) {
-      const sx = c * shW + off + 2;
-      const sy = r * shH + 2;
-      const sw = shW - 4;
-      const sh = shH - 3;
-      const tone = 44 + Math.floor(hash2d(r * 13, c * 17) * 28);
-      rfctx.fillStyle = `rgb(${tone + 10}, ${tone + 2}, ${tone})`;
-      rfctx.fillRect(sx, sy, sw, sh);
+  const panelW = 64;
+  for (let x = 0; x < texSize; x += panelW) {
+    rfctx.fillStyle = 'rgba(255,255,255,0.35)';
+    rfctx.fillRect(x + 2, 0, 5, texSize);
+    rfctx.fillStyle = 'rgba(71, 85, 105, 0.28)';
+    rfctx.fillRect(x + panelW - 5, 0, 5, texSize);
 
-      // Shadow overlap lip
-      rfctx.fillStyle = 'rgba(15, 12, 14, 0.48)';
-      rfctx.fillRect(sx, sy + sh - 4, sw, 4);
-
-      const hv = 155 + Math.floor(hash2d(r * 5, c * 11) * 75);
-      rfhctx.fillStyle = `rgb(${hv},${hv},${hv})`;
-      rfhctx.fillRect(sx, sy, sw, sh);
-    }
+    rfhctx.fillStyle = '#e0e0e0';
+    rfhctx.fillRect(x + 2, 0, 6, texSize);
+    rfhctx.fillStyle = '#4c4c4c';
+    rfhctx.fillRect(x + panelW - 5, 0, 5, texSize);
   }
+
   const roofShingleMap = new THREE.CanvasTexture(roofCanvas);
   roofShingleMap.colorSpace = THREE.SRGBColorSpace;
   roofShingleMap.wrapS = THREE.RepeatWrapping;
@@ -324,17 +298,10 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   roofShingleMap.repeat.set(2, 2);
   roofShingleMap.anisotropy = maxAnisotropy;
 
-  const roofShingleNormalMap = heightCanvasToNormalMap(roofHeightCanvas, 3.8, maxAnisotropy, 2, 2);
-  const roofShingleRoughnessMap = heightCanvasToRoughnessMap(
-    roofHeightCanvas,
-    0.58,
-    0.9,
-    maxAnisotropy,
-    2,
-    2,
-  );
+  const roofShingleNormalMap = heightCanvasToNormalMap(roofHeightCanvas, 2.4, maxAnisotropy, 2, 2);
+  const roofShingleRoughnessMap = heightCanvasToRoughnessMap(roofHeightCanvas, 0.48, 0.82, maxAnisotropy, 2, 2);
 
-  // 5. High-Res 512x512 Furrowed Spruce Bark + Normal & Roughness Maps
+  // 5. Ringed Tropical Palm Bark (barkMap / Normal / Roughness)
   const barkCanvas = document.createElement('canvas');
   barkCanvas.width = texSize;
   barkCanvas.height = texSize;
@@ -344,41 +311,36 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   barkHeightCanvas.height = texSize;
   const bhctx = barkHeightCanvas.getContext('2d')!;
 
-  bctx.fillStyle = '#4a3122';
+  bctx.fillStyle = '#8b6e55';
   bctx.fillRect(0, 0, texSize, texSize);
-  bhctx.fillStyle = '#606060';
+  bhctx.fillStyle = '#888888';
   bhctx.fillRect(0, 0, texSize, texSize);
 
-  for (let i = 0; i < 650; i++) {
-    const bx = hash2d(i, 7) * texSize;
-    const by = hash2d(i, 13) * texSize;
-    const bw = 4 + hash2d(i, 17) * 11;
-    const bh = 32 + hash2d(i, 19) * 86;
-    const isRidge = hash2d(i, 29) > 0.36;
-    bctx.fillStyle = isRidge
-      ? `rgb(${78 + Math.floor(hash2d(i, 31) * 34)}, ${52 + Math.floor(hash2d(i, 37) * 20)}, 34)`
-      : '#261710';
-    bctx.fillRect(bx, by, bw, bh);
-    const hv = isRidge ? 185 + Math.floor(hash2d(i, 41) * 65) : 38;
-    bhctx.fillStyle = `rgb(${hv},${hv},${hv})`;
-    bhctx.fillRect(bx, by, bw, bh);
-  }
-  for (let i = 0; i < 220; i++) {
-    bctx.fillStyle = i % 3 === 0 ? 'rgba(214,230,242,0.18)' : 'rgba(84,116,80,0.24)';
-    bctx.fillRect(hash2d(i, 51) * texSize, hash2d(i, 53) * texSize, 7, 5);
+  const ringStep = 28;
+  for (let y = 0; y < texSize; y += ringStep) {
+    const shade = Math.floor((hash2d(y, 7) - 0.5) * 20);
+    bctx.fillStyle = `rgb(${138 + shade}, ${110 + shade}, ${84 + shade})`;
+    bctx.fillRect(0, y, texSize, ringStep - 5);
+    bctx.fillStyle = '#533e2e';
+    bctx.fillRect(0, y + ringStep - 5, texSize, 5);
+
+    bhctx.fillStyle = '#d6d6d6';
+    bhctx.fillRect(0, y, texSize, ringStep - 6);
+    bhctx.fillStyle = '#383838';
+    bhctx.fillRect(0, y + ringStep - 6, texSize, 6);
   }
 
   const barkMap = new THREE.CanvasTexture(barkCanvas);
   barkMap.colorSpace = THREE.SRGBColorSpace;
   barkMap.wrapS = THREE.RepeatWrapping;
   barkMap.wrapT = THREE.RepeatWrapping;
-  barkMap.repeat.set(2, 2);
+  barkMap.repeat.set(1, 3);
   barkMap.anisotropy = maxAnisotropy;
 
-  const barkNormalMap = heightCanvasToNormalMap(barkHeightCanvas, 4.4, maxAnisotropy, 2, 2);
-  const barkRoughnessMap = heightCanvasToRoughnessMap(barkHeightCanvas, 0.72, 0.98, maxAnisotropy, 2, 2);
+  const barkNormalMap = heightCanvasToNormalMap(barkHeightCanvas, 3.6, maxAnisotropy, 1, 3);
+  const barkRoughnessMap = heightCanvasToRoughnessMap(barkHeightCanvas, 0.72, 0.96, maxAnisotropy, 1, 3);
 
-  // 6. High-Res 512x512 Evergreen Pine Needle Boughs + Normal & Roughness Maps
+  // 6. Tropical Lush Palm Frond Leaflets (pineNeedleMap / Normal / Roughness)
   const pineCanvas = document.createElement('canvas');
   pineCanvas.width = texSize;
   pineCanvas.height = texSize;
@@ -388,62 +350,34 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   pineHeightCanvas.height = texSize;
   const phctx = pineHeightCanvas.getContext('2d')!;
 
-  pctx.fillStyle = '#1f412f';
+  pctx.fillStyle = '#1d7a46';
   pctx.fillRect(0, 0, texSize, texSize);
-  phctx.fillStyle = '#4e4e4e';
+  phctx.fillStyle = '#707070';
   phctx.fillRect(0, 0, texSize, texSize);
 
-  for (let i = 0; i < 4200; i++) {
-    const px = hash2d(i, 61) * texSize;
-    const py = hash2d(i, 67) * texSize;
-    const ang = (hash2d(i, 71) - 0.5) * 1.15 + Math.PI * 0.5;
-    const len = 8 + hash2d(i, 73) * 14;
-    const dx = Math.cos(ang) * len;
-    const dy = Math.sin(ang) * len;
+  for (let y = 0; y < texSize; y += 16) {
+    pctx.fillStyle = (y / 16) % 2 === 0 ? '#249454' : '#176638';
+    pctx.fillRect(0, y, texSize, 12);
+    pctx.fillStyle = '#4ad17c';
+    pctx.fillRect(0, y + 4, texSize, 2);
 
-    const shade = hash2d(i, 79);
-    if (shade > 0.87) {
-      pctx.strokeStyle = 'rgba(222, 238, 246, 0.78)';
-      phctx.strokeStyle = '#f2f2f2';
-    } else if (shade > 0.4) {
-      pctx.strokeStyle = '#33694c';
-      phctx.strokeStyle = '#cfcfcf';
-    } else {
-      pctx.strokeStyle = '#152e20';
-      phctx.strokeStyle = '#585858';
-    }
-
-    pctx.lineWidth = 2.0;
-    pctx.beginPath();
-    pctx.moveTo(px, py);
-    pctx.lineTo(px + dx, py + dy);
-    pctx.stroke();
-
-    phctx.lineWidth = 2.0;
-    phctx.beginPath();
-    phctx.moveTo(px, py);
-    phctx.lineTo(px + dx, py + dy);
-    phctx.stroke();
+    phctx.fillStyle = '#d4d4d4';
+    phctx.fillRect(0, y, texSize, 10);
+    phctx.fillStyle = '#454545';
+    phctx.fillRect(0, y + 10, texSize, 6);
   }
 
   const pineNeedleMap = new THREE.CanvasTexture(pineCanvas);
   pineNeedleMap.colorSpace = THREE.SRGBColorSpace;
   pineNeedleMap.wrapS = THREE.RepeatWrapping;
   pineNeedleMap.wrapT = THREE.RepeatWrapping;
-  pineNeedleMap.repeat.set(3, 2);
+  pineNeedleMap.repeat.set(2, 2);
   pineNeedleMap.anisotropy = maxAnisotropy;
 
-  const pineNeedleNormalMap = heightCanvasToNormalMap(pineHeightCanvas, 4.0, maxAnisotropy, 3, 2);
-  const pineNeedleRoughnessMap = heightCanvasToRoughnessMap(
-    pineHeightCanvas,
-    0.58,
-    0.94,
-    maxAnisotropy,
-    3,
-    2,
-  );
+  const pineNeedleNormalMap = heightCanvasToNormalMap(pineHeightCanvas, 3.0, maxAnisotropy, 2, 2);
+  const pineNeedleRoughnessMap = heightCanvasToRoughnessMap(pineHeightCanvas, 0.42, 0.78, maxAnisotropy, 2, 2);
 
-  // 7. High-Res 512x512 Craggy Granite Rock + Normal & Roughness Maps
+  // 7. Coastal Limestone & Coral Planter Stone (rockMap / Normal / Roughness)
   const rockCanvas = document.createElement('canvas');
   rockCanvas.width = texSize;
   rockCanvas.height = texSize;
@@ -453,22 +387,22 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   rockHeightCanvas.height = texSize;
   const rhctx = rockHeightCanvas.getContext('2d')!;
 
-  rctx.fillStyle = '#657180';
+  rctx.fillStyle = '#cbbca6';
   rctx.fillRect(0, 0, texSize, texSize);
   rhctx.fillStyle = '#808080';
   rhctx.fillRect(0, 0, texSize, texSize);
 
-  for (let i = 0; i < 1600; i++) {
+  for (let i = 0; i < 1400; i++) {
     const rx = hash2d(i, 83) * texSize;
     const ry = hash2d(i, 89) * texSize;
-    const rw = 5 + hash2d(i, 97) * 24;
-    const rh = 5 + hash2d(i, 101) * 22;
-    const tone = 68 + Math.floor(hash2d(i, 103) * 76);
-    rctx.fillStyle = `rgba(${tone}, ${tone + 6}, ${tone + 14}, 0.56)`;
+    const rw = 5 + hash2d(i, 97) * 20;
+    const rh = 5 + hash2d(i, 101) * 18;
+    const tone = 165 + Math.floor(hash2d(i, 103) * 55);
+    rctx.fillStyle = `rgba(${tone + 12}, ${tone + 4}, ${tone - 12}, 0.45)`;
     rctx.fillRect(rx, ry, rw, rh);
 
-    const hv = 55 + Math.floor(hash2d(i, 107) * 175);
-    rhctx.fillStyle = `rgba(${hv},${hv},${hv},0.68)`;
+    const hv = 85 + Math.floor(hash2d(i, 107) * 145);
+    rhctx.fillStyle = `rgba(${hv},${hv},${hv},0.55)`;
     rhctx.fillRect(rx, ry, rw, rh);
   }
   const rockMap = new THREE.CanvasTexture(rockCanvas);
@@ -478,18 +412,139 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   rockMap.repeat.set(2, 2);
   rockMap.anisotropy = maxAnisotropy;
 
-  const rockNormalMap = heightCanvasToNormalMap(rockHeightCanvas, 4.0, maxAnisotropy, 2, 2);
-  const rockRoughnessMap = heightCanvasToRoughnessMap(rockHeightCanvas, 0.66, 0.96, maxAnisotropy, 2, 2);
+  const rockNormalMap = heightCanvasToNormalMap(rockHeightCanvas, 3.0, maxAnisotropy, 2, 2);
+  const rockRoughnessMap = heightCanvasToRoughnessMap(rockHeightCanvas, 0.65, 0.94, maxAnisotropy, 2, 2);
 
-  // 8. Soft radial contact shadow
+  // 8. Ultra-Realistic Glass Curtain-Wall Skyscraper Facade (Albedo, Normal, Roughness)
+  const towerW = 256;
+  const towerH = 512;
+  const towerCanvas = document.createElement('canvas');
+  towerCanvas.width = towerW;
+  towerCanvas.height = towerH;
+  const tctx = towerCanvas.getContext('2d')!;
+  const towerHeightCanvas = document.createElement('canvas');
+  towerHeightCanvas.width = towerW;
+  towerHeightCanvas.height = towerH;
+  const thctx = towerHeightCanvas.getContext('2d')!;
+
+  tctx.fillStyle = '#182232';
+  tctx.fillRect(0, 0, towerW, towerH);
+  thctx.fillStyle = '#d0d0d0';
+  thctx.fillRect(0, 0, towerW, towerH);
+
+  for (let row = 0; row < 28; row++) {
+    const y = 6 + row * 18;
+    // Aluminum floor spandrel beam (proud of glass)
+    tctx.fillStyle = '#334155';
+    tctx.fillRect(0, y + 12, towerW, 5);
+    tctx.fillStyle = '#475569';
+    tctx.fillRect(0, y + 12, towerW, 2);
+    thctx.fillStyle = '#eaeaea';
+    thctx.fillRect(0, y + 12, towerW, 5);
+
+    for (let col = 0; col < 10; col++) {
+      const x = 6 + col * 25;
+      const r = hash2d(row * 19.3, col * 7.7);
+      // Recessed glass window pane (smooth, low height -> mirror specular)
+      thctx.fillStyle = '#383838';
+      thctx.fillRect(x, y, 18, 11);
+
+      if (r > 0.68) {
+        tctx.fillStyle = '#fef08a';
+      } else if (r > 0.44) {
+        tctx.fillStyle = '#bae6fd';
+      } else if (r > 0.30) {
+        tctx.fillStyle = '#fbcfe8';
+      } else if (r > 0.14) {
+        tctx.fillStyle = '#1e3a5f';
+      } else {
+        tctx.fillStyle = '#0f172a';
+      }
+      tctx.fillRect(x, y, 18, 11);
+
+      // Window blind / interior depth gradient
+      tctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+      tctx.fillRect(x, y, 18, 3);
+    }
+  }
+  const towerFacadeMap = new THREE.CanvasTexture(towerCanvas);
+  towerFacadeMap.colorSpace = THREE.SRGBColorSpace;
+  towerFacadeMap.wrapS = THREE.RepeatWrapping;
+  towerFacadeMap.wrapT = THREE.RepeatWrapping;
+  towerFacadeMap.anisotropy = maxAnisotropy;
+
+  const towerFacadeNormalMap = heightCanvasToNormalMap(towerHeightCanvas, 2.6, maxAnisotropy, 1, 1);
+  const towerFacadeRoughnessMap = heightCanvasToRoughnessMap(
+    towerHeightCanvas,
+    0.08,
+    0.58,
+    maxAnisotropy,
+    1,
+    1,
+  );
+
+  // 9. Transit Bus Coach Body Sheet-Metal Seam & Panel Relief Normal Map
+  const busNormSize = 256;
+  const busHeightCanvas = document.createElement('canvas');
+  busHeightCanvas.width = busNormSize;
+  busHeightCanvas.height = busNormSize;
+  const bh2 = busHeightCanvas.getContext('2d')!;
+  bh2.fillStyle = '#c8c8c8';
+  bh2.fillRect(0, 0, busNormSize, busNormSize);
+  for (let x = 0; x < busNormSize; x += 64) {
+    bh2.fillStyle = '#585858';
+    bh2.fillRect(x, 0, 3, busNormSize);
+    bh2.fillStyle = '#ededed';
+    for (let y = 12; y < busNormSize; y += 24) {
+      bh2.fillRect(x + 6, y, 3, 3);
+    }
+  }
+  bh2.fillStyle = '#606060';
+  bh2.fillRect(0, 126, busNormSize, 3);
+  const busPanelNormalMap = heightCanvasToNormalMap(busHeightCanvas, 1.8, maxAnisotropy, 3, 1);
+
+  // 10. Hazard Yellow-and-Asphalt Speed Breaker Texture
+  const sbW = 256;
+  const sbH = 128;
+  const sbCanvas = document.createElement('canvas');
+  sbCanvas.width = sbW;
+  sbCanvas.height = sbH;
+  const sbCtx = sbCanvas.getContext('2d')!;
+  sbCtx.fillStyle = '#1f2937';
+  sbCtx.fillRect(0, 0, sbW, sbH);
+  sbCtx.fillStyle = '#facc15';
+  const stripeSpan = 32;
+  for (let sx = -sbH; sx < sbW + sbH; sx += stripeSpan * 2) {
+    sbCtx.beginPath();
+    sbCtx.moveTo(sx, sbH);
+    sbCtx.lineTo(sx + stripeSpan, sbH);
+    sbCtx.lineTo(sx + stripeSpan + sbH * 0.45, 0);
+    sbCtx.lineTo(sx + sbH * 0.45, 0);
+    sbCtx.closePath();
+    sbCtx.fill();
+  }
+  // Asphalt grit scuff wear across top
+  for (let i = 0; i < 420; i++) {
+    const gx = hash2d(i, 41) * sbW;
+    const gy = hash2d(i, 43) * sbH;
+    sbCtx.fillStyle = hash2d(i, 47) > 0.5 ? 'rgba(15, 23, 42, 0.25)' : 'rgba(255, 255, 255, 0.14)';
+    sbCtx.fillRect(gx, gy, 3, 2);
+  }
+  const speedBreakerMap = new THREE.CanvasTexture(sbCanvas);
+  speedBreakerMap.colorSpace = THREE.SRGBColorSpace;
+  speedBreakerMap.wrapS = THREE.RepeatWrapping;
+  speedBreakerMap.wrapT = THREE.ClampToEdgeWrapping;
+  speedBreakerMap.anisotropy = maxAnisotropy;
+
+  // 11. Soft radial contact shadow
   const shadowCanvas = document.createElement('canvas');
   shadowCanvas.width = 128;
   shadowCanvas.height = 128;
   const shCtx = shadowCanvas.getContext('2d')!;
   const grad = shCtx.createRadialGradient(64, 64, 8, 64, 64, 60);
-  grad.addColorStop(0, 'rgba(12, 22, 38, 0.54)');
-  grad.addColorStop(0.55, 'rgba(12, 22, 38, 0.25)');
-  grad.addColorStop(1, 'rgba(12, 22, 38, 0)');
+  grad.addColorStop(0, 'rgba(10, 14, 24, 0.56)');
+  grad.addColorStop(0.55, 'rgba(10, 14, 24, 0.24)');
+  grad.addColorStop(1, 'rgba(10, 14, 24, 0)');
   shCtx.fillStyle = grad;
   shCtx.fillRect(0, 0, 128, 128);
   const contactShadowMap = new THREE.CanvasTexture(shadowCanvas);
@@ -514,6 +569,11 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     rockMap,
     rockNormalMap,
     rockRoughnessMap,
+    towerFacadeMap,
+    towerFacadeNormalMap,
+    towerFacadeRoughnessMap,
+    busPanelNormalMap,
+    speedBreakerMap,
     contactShadowMap,
   };
 }

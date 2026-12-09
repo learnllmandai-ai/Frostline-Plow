@@ -95,7 +95,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                 Global &amp; Regional Speedruns
               </div>
               <h2 className="font-display text-xl font-bold text-slate-900 dark:text-slate-50">
-                Top 10 Alpine Rankings
+                Top 10 Vice Dispatch Rankings
               </h2>
             </div>
           </div>
@@ -133,7 +133,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
               >
                 {STAGES.map((stage, idx) => (
                   <option key={stage.id} value={idx}>
-                    Lv.{idx + 1 < 10 ? `0${idx + 1}` : idx + 1} — {stage.name} ({stage.targetClearPct}% goal)
+                    Lv.{idx + 1 < 10 ? `0${idx + 1}` : idx + 1} — {stage.name} ({stage.requiredFares} fares)
                   </option>
                 ))}
               </select>
@@ -231,7 +231,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
               {activeRegionLabel} · {activeStage.name}
             </span>
             <span className="text-slate-500 dark:text-slate-400">
-              Ranked by fastest snow-clear time
+              Ranked by fastest shift time
             </span>
           </div>
 
@@ -244,7 +244,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
           {loading ? (
             <div className="flex flex-col items-center justify-center gap-2 py-12 text-sm text-slate-500 dark:text-slate-400">
               <Loader2 className="h-6 w-6 animate-spin text-teal-500" />
-              <span>Loading Top 10 fastest clears...</span>
+              <span>Loading Top 10 fastest shifts...</span>
             </div>
           ) : entries.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center dark:border-slate-700 dark:bg-slate-950/50">
@@ -253,7 +253,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                 No Recorded Times Yet
               </div>
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Be the first snowplow driver to claim #1 on{' '}
+                Be the first cab driver to claim #1 on{' '}
                 <span className="font-semibold text-teal-700 dark:text-teal-300">
                   {activeStage.name}
                 </span>{' '}
@@ -326,7 +326,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                             {'★'.repeat(Math.max(1, Math.min(3, entry.stars)))}
                           </span>
                           <span>·</span>
-                          <span className="font-mono-num">{entry.clearedPct}% cleared</span>
+                          <span className="font-mono-num">{entry.clearedPct}% VIP</span>
                           <span>·</span>
                           <span className="font-mono-num">
                             {entry.shiftScore.toLocaleString()} pts

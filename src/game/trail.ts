@@ -37,13 +37,12 @@ export class BladeTrailSystem {
   private readonly segments: TrailSegment[] = [];
   private cursor = 0;
 
-  // Last emitted anchor behind the V-blade
   private hasLastPoint = false;
   private lastX = 0;
   private lastZ = 0;
   private lastRx = 1;
   private lastRz = 0;
-  private lastHw = 1.4;
+  private lastHw = 0.85;
   private lastGlow = 0;
   private accumDist = 0;
   private trailMode: TrailMode = 'standard';
@@ -75,13 +74,13 @@ export class BladeTrailSystem {
         az: 0,
         arx: 1,
         arz: 0,
-        ahw: 1,
+        ahw: 0.85,
         aGlow: 0,
         bx: 0,
         bz: 0,
         brx: 1,
         brz: 0,
-        bhw: 1,
+        bhw: 0.85,
         bGlow: 0,
         uStart: 0,
         uEnd: 1,
@@ -125,35 +124,25 @@ export class BladeTrailSystem {
         void main() {
           if (vLife <= 0.004) discard;
 
-          // Taper outer border smoothly
-          float outerFade = smoothstep(0.0, 0.045, vUv.x) * smoothstep(1.0, 0.955, vUv.x);
+          // Twin rear-tire tread bands
+          float tireLeft = smoothstep(0.14, 0.025, abs(vUv.x - 0.14));
+          float tireRight = smoothstep(0.14, 0.025, abs(vUv.x - 0.86));
+          float treadGroove = 0.72 + 0.28 * sin(vUv.y * 14.0);
+          float tires = clamp(tireLeft + tireRight, 0.0, 1.0) * treadGroove;
 
-          // Crisp V-blade wing rails + twin tire tread grooves
-          float wingLeft = smoothstep(0.11, 0.015, abs(vUv.x - 0.055));
-          float wingRight = smoothstep(0.11, 0.015, abs(vUv.x - 0.945));
-          float tireLeft = smoothstep(0.065, 0.01, abs(vUv.x - 0.28));
-          float tireRight = smoothstep(0.065, 0.01, abs(vUv.x - 0.72));
+          // Subtle center neon boost ribbon when nitro/combo active
+          float neonCenter = smoothstep(0.32, 0.02, abs(vUv.x - 0.5)) * vGlow;
 
-          // Subtle diagonal V-scrape chevron shimmer along swept path
-          float chevron = sin((vUv.y * 5.5 - abs(vUv.x - 0.5) * 3.8) * 3.14159) * 0.5 + 0.5;
-          float sparkle = pow(sin(vUv.x * 46.0 + vUv.y * 19.0 - uTime * 2.4) * 0.5 + 0.5, 8.0);
+          vec3 rubberBlack = vec3(0.06, 0.07, 0.1);
+          vec3 neonCyan = vec3(0.18, 0.88, 0.96);
+          vec3 neonPink = vec3(0.96, 0.32, 0.68);
+          vec3 boostCol = mix(neonCyan, neonPink, sin(vUv.y * 3.0 - uTime * 4.5) * 0.5 + 0.5);
 
-          float rails = clamp(wingLeft + wingRight, 0.0, 1.0);
-          float tires = clamp(tireLeft + tireRight, 0.0, 1.0) * 0.55;
-          float centerSheen = (0.16 + chevron * 0.14 + sparkle * 0.18) * outerFade;
+          vec3 col = mix(rubberBlack, boostCol, clamp(vGlow * 0.72, 0.0, 0.85));
+          float lifeCurve = smoothstep(0.0, 0.1, vLife) * pow(vLife, 1.25);
+          float alpha = (tires * 0.72 + neonCenter * 0.55) * lifeCurve;
 
-          vec3 iceFrost = vec3(0.76, 0.91, 1.0);
-          vec3 railCrisp = vec3(0.95, 0.98, 1.0);
-          vec3 comboAmber = vec3(1.0, 0.81, 0.34);
-
-          vec3 baseCol = mix(iceFrost, comboAmber, clamp(vGlow * 0.78, 0.0, 0.85));
-          vec3 col = mix(baseCol, railCrisp, rails * 0.6);
-          col = mix(col, comboAmber, vGlow * rails * 0.55);
-
-          float lifeCurve = smoothstep(0.0, 0.14, vLife) * pow(vLife, 1.25);
-          float alpha = (centerSheen + rails * 0.52 + tires * 0.32) * lifeCurve;
-
-          gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.78));
+          gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.82));
         }
       `,
       transparent: true,
@@ -220,11 +209,10 @@ export class BladeTrailSystem {
     const dz = z - this.lastZ;
     const dist = Math.hypot(dx, dz);
 
-    if (dist < 0.42) {
+    if (dist < 0.38) {
       return;
     }
 
-    // If truck teleported or jumped far, start a fresh trail chain cleanly
     if (dist > 4.0) {
       this.lastX = x;
       this.lastZ = z;
@@ -260,8 +248,8 @@ export class BladeTrailSystem {
     seg.uStart = uStart;
     seg.uEnd = uEnd;
     seg.age = 0;
-    seg.maxLife = (5.8 + strength * 1.6) * this.lifeMultiplier;
-    seg.strength = Math.max(0.45, Math.min(1.2, strength));
+    seg.maxLife = (5.5 + strength * 1.8) * this.lifeMultiplier;
+    seg.strength = Math.max(0.4, Math.min(1.2, strength));
 
     this.lastX = x;
     this.lastZ = z;
@@ -310,9 +298,8 @@ export class BladeTrailSystem {
 
   private writeSegmentVertices(segIdx: number, seg: TrailSegment, lifeRatio: number): void {
     const vBase = segIdx * 4;
-    const y = 0.036;
+    const y = 0.044;
 
-    // 0: A-left, 1: A-right, 2: B-left, 3: B-right
     const p0x = seg.ax - seg.arx * seg.ahw;
     const p0z = seg.az - seg.arz * seg.ahw;
     const p1x = seg.ax + seg.arx * seg.ahw;

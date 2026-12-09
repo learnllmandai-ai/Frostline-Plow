@@ -24,6 +24,7 @@ import {
   Star,
   Loader2,
   RefreshCw,
+  Radio,
 } from 'lucide-react';
 import { DriverProfile } from '../game/auth';
 import {
@@ -35,6 +36,7 @@ import {
   CAMERA_VIEWS,
   DEFAULT_SETTINGS,
   LEADERBOARD_REGIONS,
+  SYNTHWAVE_RADIO_TRACKS,
   TOTAL_CAMPAIGN_LEVELS,
   formatCountdownMmSs,
 } from '../game/persistence';
@@ -57,7 +59,6 @@ interface SettingsModalProps {
   save: SaveData;
   driver: DriverProfile | null;
   timePhase: TimePhaseLabel;
-  cameraViewRemainingSec?: Record<CameraViewMode, number>;
   onClose: () => void;
   onToggleMute: () => void;
   onUpdateSettings: (patch: Partial<GameSettings>) => void;
@@ -69,17 +70,16 @@ interface SettingsModalProps {
 }
 
 const TIME_PRESETS: { label: string; value: number; icon: 'dawn' | 'noon' | 'dusk' | 'night' }[] = [
-  { label: 'Dawn', value: 0.28, icon: 'dawn' },
-  { label: 'Noon', value: 0.5, icon: 'noon' },
-  { label: 'Dusk', value: 0.74, icon: 'dusk' },
-  { label: 'Night', value: 0.94, icon: 'night' },
+  { label: 'Miami Dawn', value: 0.28, icon: 'dawn' },
+  { label: 'Vice Noon', value: 0.5, icon: 'noon' },
+  { label: 'Neon Dusk', value: 0.74, icon: 'dusk' },
+  { label: 'Vice Night', value: 0.94, icon: 'night' },
 ];
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   save,
   driver,
   timePhase,
-  cameraViewRemainingSec,
   onClose,
   onToggleMute,
   onUpdateSettings,
@@ -125,7 +125,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'frostline-plow-save.json';
+    link.download = 'vice-cab-save.json';
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -150,10 +150,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <Settings className="h-5 w-5 text-teal-600 dark:text-teal-300" />
             <div>
               <div className="text-[11px] font-bold tracking-widest text-teal-700 uppercase dark:text-teal-300">
-                10 Rig &amp; Village Preferences
+                10 Bus &amp; Dispatch Preferences
               </div>
               <h2 className="font-display text-xl font-bold text-slate-900 dark:text-slate-50">
-                Frostline Settings
+                Vice Cab Bus Settings
               </h2>
             </div>
           </div>
@@ -184,7 +184,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     01. Appearance Mode
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Switch between Midnight Aurora Dark Mode and Daylight Frost Light Mode.
+                    Switch between Vice Neon Dark Mode and Coastal Daylight Light Mode.
                   </p>
                 </div>
               </div>
@@ -208,7 +208,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
           </section>
 
-          {/* 2. Master Audio & SFX */}
+          {/* 2. Master Audio & Lo-Fi Synthwave Bus Radio */}
           <section className={sectionCls}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
@@ -219,24 +219,66 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 )}
                 <div>
                   <h3 className="font-display text-sm font-bold text-slate-900 dark:text-slate-100">
-                    02. Master Audio &amp; Lo-Fi Synth
+                    02. Master Audio &amp; Lo-Fi Synthwave Bus Radio
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Mute or unmute alpine music, combo chimes, and snow foley (Shortcut: M).
+                    Toggle bus radio, live DJ pickup announcements, and tire foley (M / R).
                   </p>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={onToggleMute}
-                className={`rounded-lg px-3.5 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
-                  save.muted
-                    ? 'border border-rose-400/50 bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-200'
-                    : activeBtnCls
-                }`}
-              >
-                {save.muted ? 'Muted' : 'Sound On'}
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => onUpdateSettings({ radioEnabled: !settings.radioEnabled })}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
+                    settings.radioEnabled
+                      ? 'bg-gradient-to-r from-pink-500 to-cyan-400 text-slate-950 shadow-sm'
+                      : inactiveBtnCls
+                  }`}
+                >
+                  <Radio className="h-3.5 w-3.5" />
+                  <span>{settings.radioEnabled ? 'Radio On' : 'Radio Off'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onToggleMute}
+                  className={`rounded-lg px-3.5 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
+                    save.muted
+                      ? 'border border-rose-400/50 bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-200'
+                      : activeBtnCls
+                  }`}
+                >
+                  {save.muted ? 'Muted' : 'Sound On'}
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-3 grid grid-cols-1 gap-1.5 border-t border-slate-200 pt-3 sm:grid-cols-2 dark:border-slate-800">
+              {SYNTHWAVE_RADIO_TRACKS.map((track, idx) => {
+                const active = settings.radioTrackIndex === idx && settings.radioEnabled;
+                return (
+                  <button
+                    key={track.id}
+                    type="button"
+                    onClick={() =>
+                      onUpdateSettings({ radioEnabled: true, radioTrackIndex: idx })
+                    }
+                    className={`flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs transition-colors ${
+                      active ? activeBtnCls : inactiveBtnCls
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate font-bold">{track.title}</div>
+                      <div className="truncate text-[10px] opacity-80">
+                        {track.stationName} · {track.frequency}
+                      </div>
+                    </div>
+                    <span className="shrink-0 font-mono-num text-[10px] font-bold">
+                      {track.bpm} BPM
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </section>
 
@@ -247,10 +289,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <Gauge className="h-4 w-4 text-amber-500 dark:text-amber-400" />
                 <div>
                   <h3 className="font-display text-sm font-bold text-slate-900 dark:text-slate-100">
-                    03. Engine &ldquo;Vroom&rdquo; Intensity
+                    03. Bus Diesel &amp; Turbo Intensity
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Adjust how loudly the truck engine growls and turbo spools with speed.
+                    Adjust how loudly the transit bus diesel-turbo purrs and spools with speed.
                   </p>
                 </div>
               </div>
@@ -282,7 +324,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <Sunrise className="h-4 w-4 text-amber-500 dark:text-amber-400" />
                 <div>
                   <h3 className="font-display text-sm font-bold text-slate-900 dark:text-slate-100">
-                    04. Time of Day &amp; Aurora Cycle
+                    04. Time of Day &amp; Neon Sky Cycle
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     Current phase:{' '}
@@ -318,25 +360,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
           </section>
 
-          {/* 5. Snowfall Density */}
+          {/* 5. Tropical Rain & Mist Density */}
           <section className={sectionCls}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <CloudSnow className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
                 <div>
                   <h3 className="font-display text-sm font-bold text-slate-900 dark:text-slate-100">
-                    05. Snowfall Weather Density
+                    05. Tropical Rain &amp; Mist Density
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Tune falling alpine snow particles across the village.
+                    Tune falling coastal rain and mist across the boulevard.
                   </p>
                 </div>
               </div>
               <div className="flex gap-1.5">
                 {([
-                  ['flurry', 'Flurry'],
-                  ['normal', 'Alpine'],
-                  ['blizzard', 'Blizzard'],
+                  ['flurry', 'Clear'],
+                  ['normal', 'Coastal'],
+                  ['blizzard', 'Monsoon'],
                 ] as [SnowfallMode, string][]).map(([mode, label]) => (
                   <button
                     key={mode}
@@ -363,7 +405,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     06. Camera View &amp; Zoom
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Switch 5 perspectives anytime with C (5:00 limit per view per level).
+                    Switch 5 perspectives anytime with C — no camera timer limits.
                   </p>
                 </div>
               </div>
@@ -387,33 +429,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
             </div>
             <div className="mt-3 flex flex-wrap gap-1.5 border-t border-slate-200 pt-3 dark:border-slate-800">
-              {CAMERA_VIEWS.map((view) => {
-                const rem = cameraViewRemainingSec?.[view.id];
-                const expired = rem !== undefined && rem <= 0;
-                return (
-                  <button
-                    key={view.id}
-                    type="button"
-                    disabled={expired}
-                    onClick={() => onUpdateSettings({ cameraView: view.id })}
-                    title={view.description}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
-                      expired
-                        ? 'cursor-not-allowed border border-slate-200 bg-slate-100 text-slate-400 line-through opacity-60 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-600'
-                        : settings.cameraView === view.id
-                          ? activeBtnCls
-                          : inactiveBtnCls
-                    }`}
-                  >
-                    <span>{view.label}</span>
-                    {rem !== undefined && (
-                      <span className="font-mono-num text-[10px] opacity-80">
-                        {formatCountdownMmSs(rem)}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+              {CAMERA_VIEWS.map((view) => (
+                <button
+                  key={view.id}
+                  type="button"
+                  onClick={() => onUpdateSettings({ cameraView: view.id })}
+                  title={view.description}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
+                    settings.cameraView === view.id ? activeBtnCls : inactiveBtnCls
+                  }`}
+                >
+                  <span>{view.label}</span>
+                </button>
+              ))}
             </div>
           </section>
 
@@ -424,10 +452,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <Sparkles className="h-4 w-4 text-teal-600 dark:text-teal-300" />
                 <div>
                   <h3 className="font-display text-sm font-bold text-slate-900 dark:text-slate-100">
-                    07. Plow Blade Trail Effect
+                    07. Tire &amp; Nitro Trail Effect
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Control how long the frost ribbon persists behind your V-blade.
+                    Control how long rear-tire drift marks and nitro streaks persist.
                   </p>
                 </div>
               </div>
@@ -462,7 +490,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     08. Steering Sensitivity
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Adjust turning speed for tight cabin driveways or smooth cruising.
+                    Adjust turning speed for tight city corners or sweeping coastal boulevards.
                   </p>
                 </div>
               </div>
@@ -547,7 +575,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <strong className="font-mono-num text-emerald-600 dark:text-emerald-300">
                       ${save.snowBucks}
                     </strong>{' '}
-                    · {save.unlockedStageIndex + 1}/{TOTAL_CAMPAIGN_LEVELS} Levels
+                    · {save.unlockedStageIndex + 1}/{TOTAL_CAMPAIGN_LEVELS} Districts
                   </p>
                 </div>
               </div>

@@ -69,7 +69,7 @@ export async function submitLevel25Feedback(
   const driverName = (
     input.driverName.trim() ||
     currentUser?.displayName ||
-    'Guest Alpine Driver'
+    'Guest Vice Cab Driver'
   ).slice(0, 60);
 
   const feedbackId = makeFeedbackId();

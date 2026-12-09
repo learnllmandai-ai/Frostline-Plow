@@ -141,15 +141,15 @@ async function startServer(): Promise<void> {
       const {
         snowBucks = 0,
         upgrades = {},
-        nextStageName = 'Timberlane Loop',
+        nextStageName = 'Ocean Drive',
         nextStageHasIce = false,
         nextStageSnowDepth = 1.0,
       } = req.body ?? {};
 
       const { data } = await generateJsonWithResilience<Record<string, unknown>>(ai, {
-        contents: `Snow Bucks: $${snowBucks} | Current Upgrades: ${JSON.stringify(upgrades)} | Upcoming Sector: ${nextStageName} (Ice: ${nextStageHasIce}, Snow Depth: ${nextStageSnowDepth}x). Recommend the single best upgrade focus.`,
+        contents: `Vice Cash: $${snowBucks} | Current Cab Upgrades: ${JSON.stringify(upgrades)} | Upcoming District: ${nextStageName} (Wet Asphalt Slicks: ${nextStageHasIce}, Tip Pace: ${nextStageSnowDepth}x). Recommend the single best upgrade focus.`,
         systemInstruction:
-          'You are Mechanic Otto in a warm alpine village garage. Recommend one upgrade key among bladeWidth, turboBoiler, studdedTires, heatedBlower, or alpineLamps. Keep advice warm, practical, and concise. Respond in JSON.',
+          'You are Mechanic Otto in a neon Vice coastal taxi garage. Recommend one upgrade key among bladeWidth (Hail & Curb Sensor), turboBoiler (Twin Nitro Boost), studdedTires (Street Sport Tires), heatedBlower (VIP Fare Meter), or alpineLamps (HID Neon Headlights). Keep advice punchy, practical, and concise. Respond in JSON.',
         responseSchema: {
           type: Type.OBJECT,
           properties: {
@@ -158,7 +158,7 @@ async function startServer(): Promise<void> {
               description: 'One of: bladeWidth, turboBoiler, studdedTires, heatedBlower, alpineLamps',
             },
             title: { type: Type.STRING, description: 'Short 3-5 word advice header.' },
-            reasoning: { type: Type.STRING, description: '2 concise sentences explaining why it helps next shift.' },
+            reasoning: { type: Type.STRING, description: '2 concise sentences explaining why it helps next cab shift.' },
           },
           required: ['recommendedUpgrade', 'title', 'reasoning'],
         },
@@ -188,7 +188,7 @@ async function startServer(): Promise<void> {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Frostline Plow server running on http://0.0.0.0:${PORT}`);
+    console.log(`Vice Cab server running on http://0.0.0.0:${PORT}`);
   });
 }
 

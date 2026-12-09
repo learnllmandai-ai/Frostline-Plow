@@ -3,7 +3,7 @@ import {
   X,
   BookOpen,
   Gamepad2,
-  Snowflake,
+  Bus,
   Sparkles,
   Wrench,
   Flame,
@@ -24,10 +24,10 @@ export const InstructionsModal: React.FC<InstructionsModalProps> = ({ onClose })
             <BookOpen className="h-5 w-5 text-amber-500 dark:text-amber-400" />
             <div>
               <div className="text-[11px] font-bold tracking-widest text-teal-700 uppercase dark:text-teal-300">
-                Field Manual
+                Metro Bus Manual
               </div>
               <h2 className="font-display text-xl font-bold text-slate-900 dark:text-slate-50">
-                Frostline Plow Instructions
+                Vice Cab Bus Instructions
               </h2>
             </div>
           </div>
@@ -46,16 +46,17 @@ export const InstructionsModal: React.FC<InstructionsModalProps> = ({ onClose })
         <div className="cozy-scrollbar flex-1 space-y-4 overflow-y-scroll p-6 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
           <section className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/75">
             <div className="flex items-center gap-2 font-display text-base font-bold text-amber-600 dark:text-amber-300">
-              <Snowflake className="h-4 w-4" />
-              <h3>25-Level Alpine Campaign</h3>
+              <Bus className="h-4 w-4" />
+              <h3>25-District Mega Metropolis Career</h3>
             </div>
             <p className="mt-2 text-xs leading-relaxed">
-              <strong>Frostline Plow</strong> challenges you across <strong>25 escalating levels</strong>{' '}
-              beneath shifting dawn, noon, dusk, and Northern Lights skies. Each level has its own{' '}
-              <strong>shift countdown timer</strong> (scaling from 2:30 up to 4:30)—reach the
-              snow-clearing goal percentage before time expires to unlock the next level and claim a{' '}
-              <strong>Mystery Crate</strong> packed with Snow Bucks, free mechanic upgrades, or
-              metallic truck paint liveries. Complete Level 25 to unlock the creator feedback form!
+              <strong>Vice Cab</strong> puts you at the wheel of a full-size{' '}
+              <strong>Coastal Metro Transit Bus</strong> across{' '}
+              <strong>25 sprawling neon districts</strong> filled with skyscrapers, palm-lined
+              boulevards, and Art Deco landmarks. Every district gives you a{' '}
+              <strong>5-minute (5:00) shift timer</strong>—complete all group fares before time
+              expires to unlock the next district and claim a <strong>Mystery Crate</strong> packed
+              with Vice Cash, free upgrades, or clearcoat bus liveries!
             </p>
           </section>
 
@@ -66,20 +67,25 @@ export const InstructionsModal: React.FC<InstructionsModalProps> = ({ onClose })
             </div>
             <ol className="mt-2 list-decimal space-y-1.5 pl-4 text-xs leading-relaxed">
               <li>
-                <strong>Clear Village Roads:</strong> Drive over snow-covered streets and priority
-                cabin driveways until you hit the top-left goal percentage.
+                <strong>Board Passenger Groups &amp; Live FM DJ:</strong> Spot green curbside bus
+                stop shelters on the boulevard or rotating radar. Pull alongside and press{' '}
+                <strong>E</strong> (or honk with <strong>H</strong>) to board the waiting group—your
+                live <strong>Vice Wave FM DJ</strong> announces every boarding group over the radio!
               </li>
               <li>
-                <strong>Chain Combo Multipliers:</strong> Plow snow continuously without long pauses
-                to grow your multiplier up to <strong>x8</strong> for extra Snow Bucks.
+                <strong>Synthwave Bus Dashboard Radio:</strong> Toggle your lo-fi synthwave radio{' '}
+                <strong>FM ON/OFF</strong> or switch between 4 stations anytime from the bus
+                dashboard or by pressing <strong>R</strong>.
               </li>
               <li>
-                <strong>Drift for Boost Bursts:</strong> Hold <strong>Space</strong> while turning,
-                then release to fire a free <strong>Drift Boost</strong> and refill Turbo.
+                <strong>Follow the Neon GPS Beacon:</strong> Follow the 3D GPS arrow and pink radar
+                dot across city avenues to their drop-off bay, then slow down to let them disembark.
               </li>
               <li>
-                <strong>Watch for Black Ice:</strong> Starting in Level 5, cleared ice patches reduce
-                cornering grip—upgrade your Studded Tires in the Garage!
+                <strong>Keep VIP Coach Comfort High:</strong> Avoid slamming skyscrapers, palm
+                trunks, or hotel walls to preserve your 100% VIP Rating and full tip payout. Hold{' '}
+                <strong>Space</strong> while turning to drift, then release for a{' '}
+                <strong>Drift Turbo</strong>!
               </li>
             </ol>
           </section>
@@ -91,13 +97,14 @@ export const InstructionsModal: React.FC<InstructionsModalProps> = ({ onClose })
             </div>
             <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {[
-                ['WASD / Arrow Keys', 'Drive, reverse & steer'],
-                ['Space', 'Drift (release for boost burst)'],
-                ['Shift', 'Burn Turbo tank for high speed'],
-                ['C / V', 'Switch 5 views (5:00 limit each per level)'],
-                ['T', 'Cycle Dawn / Noon / Dusk / Night'],
-                ['M', 'Mute / Unmute lo-fi synth & SFX'],
-                ['Esc', 'Pause or resume active shift'],
+                ['WASD / Arrow Keys', 'Drive, brake & steer bus'],
+                ['E / F', 'Board passenger group at bus stop'],
+                ['H', 'Sound bus air horn (& board group at stop)'],
+                ['R', 'Switch lo-fi synthwave radio track'],
+                ['Space', 'Coach drift (release for boost)'],
+                ['Shift', 'Burn Nitro tank for highway speed'],
+                ['C / V', 'Switch 5 camera views freely anytime'],
+                ['T / M / Esc', 'Cycle sky / Mute audio / Pause shift'],
               ].map(([key, desc]) => (
                 <div
                   key={key}
@@ -115,35 +122,34 @@ export const InstructionsModal: React.FC<InstructionsModalProps> = ({ onClose })
           <section className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/75">
             <div className="flex items-center gap-2 font-display text-base font-bold text-amber-600 dark:text-amber-300">
               <Wrench className="h-4 w-4" />
-              <h3>Expanded Garage &amp; 3D Rig Bay</h3>
+              <h3>Vice Cab Bus Depot &amp; Custom Shop</h3>
             </div>
             <p className="mt-2 text-xs leading-relaxed">
-              Visit the <strong>Alpine Garage Workshop</strong> anytime (even while paused!) to
-              upgrade your <strong>V-Plow Blade</strong>, <strong>Turbo Boiler</strong>,{' '}
-              <strong>Studded Tires</strong>, <strong>Side Snow-Thrower</strong>, and{' '}
-              <strong>Halogen Rig</strong>, buy early <strong>Metallic Paints</strong>, equip custom{' '}
-              <strong>Blade Styles</strong>, <strong>Roof &amp; Salt Gear</strong>, and{' '}
-              <strong>Underglow LEDs</strong>, pick a drivetrain tune, test your horn &amp; beams,
-              or ask <strong>Mechanic Otto</strong> for upgrade recommendations.
+              Visit the <strong>Bus Depot</strong> anytime (even while paused!) to upgrade your{' '}
+              <strong>Curb Boarding Sensor</strong>, <strong>Twin Turbo Diesel</strong>,{' '}
+              <strong>Heavy Duty Radials</strong>, <strong>Coach Farebox Meter</strong>, and{' '}
+              <strong>HID Roof &amp; Headlamps</strong>, buy <strong>Metallic Liveries</strong>,
+              equip <strong>Front Bumpers &amp; Cowcatchers</strong>, <strong>Roof Pods</strong>,
+              and <strong>Underbody Neon LEDs</strong>, or ask <strong>Mechanic Otto</strong> for
+              tuning advice.
             </p>
           </section>
 
           <section className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/75">
             <div className="flex items-center gap-2 font-display text-base font-bold text-cyan-700 dark:text-cyan-300">
               <Sparkles className="h-4 w-4" />
-              <h3>Custom 3D Sectors &amp; Auto-Sign-Out</h3>
+              <h3>Custom 3D Districts &amp; Account Rules</h3>
             </div>
             <ul className="mt-2 space-y-1.5 text-xs leading-relaxed">
               <li>
-                <strong>Custom 3D Sector Builder:</strong> Scroll down on the Title Screen to craft
-                custom alpine layouts, sky lighting, snowfall intensity, and black-ice hazards ready
-                to plow immediately.
+                <strong>Custom 3D District Builder:</strong> Scroll down on the Title Screen to craft
+                custom mega-city street networks, sky lighting, rain intensity, and fare counts.
               </li>
               <li className="flex items-start gap-1.5 pt-1 text-slate-600 dark:text-slate-400">
                 <UserCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-600 dark:text-teal-400" />
                 <span>
-                  Sign in with Google on launch or drive as a Guest; your session always launches
-                  signed out and signs out automatically on close.
+                  Sign in with Google to persist Level 1–25 progress per user, or drive in Guest
+                  Mode (resets 0–25 on exit and after Level 25).
                 </span>
               </li>
             </ul>

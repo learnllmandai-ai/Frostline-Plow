@@ -7,6 +7,7 @@ import {
   LeaderboardRegion,
   PaintLiveryDef,
   PaintLiveryId,
+  RadioTrackDef,
   RigCustomization,
   RoofGearId,
   SaveData,
@@ -15,6 +16,77 @@ import {
   UpgradeKey,
   UpgradeLevels,
 } from './types';
+
+export const SYNTHWAVE_RADIO_TRACKS: RadioTrackDef[] = [
+  {
+    id: 'ocean-tape',
+    title: 'Ocean Drive Tape 86',
+    stationName: 'Vice Wave FM',
+    frequency: '98.5 FM',
+    bpm: 86,
+    vibe: 'Warm Sunset Pad & Slow Bass',
+    chords: [
+      [261.63, 329.63, 392.0, 493.88, 587.33], // Cmaj9
+      [220.0, 261.63, 329.63, 392.0, 493.88], // Am9
+      [174.61, 220.0, 261.63, 329.63, 392.0], // Fmaj9
+      [196.0, 246.94, 293.66, 329.63, 440.0], // G6sus4
+    ],
+    bassline: [65.41, 55.0, 43.65, 49.0],
+    arpNotes: [523.25, 659.25, 783.99, 987.77, 783.99, 659.25, 587.33, 493.88],
+    cutoffHz: 760,
+  },
+  {
+    id: 'neon-palms',
+    title: 'Midnight Palms VHS',
+    stationName: 'Vice Wave FM',
+    frequency: '101.3 FM',
+    bpm: 94,
+    vibe: 'Dreamy Outrun Synth & Arp',
+    chords: [
+      [220.0, 261.63, 329.63, 392.0, 493.88], // Am9
+      [174.61, 220.0, 261.63, 349.23, 440.0], // Fmaj7
+      [130.81, 196.0, 246.94, 329.63, 392.0], // Cmaj7
+      [164.81, 246.94, 293.66, 392.0, 493.88], // Em7
+    ],
+    bassline: [55.0, 43.65, 65.41, 41.2],
+    arpNotes: [440.0, 523.25, 659.25, 783.99, 880.0, 783.99, 659.25, 523.25],
+    cutoffHz: 920,
+  },
+  {
+    id: 'starfish-rain',
+    title: 'Starfish Causeway Mist',
+    stationName: 'Leonida Chill',
+    frequency: '104.7 FM',
+    bpm: 78,
+    vibe: 'Hazy Cassette Rhodes & Sub',
+    chords: [
+      [146.83, 220.0, 261.63, 329.63, 392.0], // Dm9
+      [196.0, 246.94, 293.66, 349.23, 440.0], // G13
+      [261.63, 311.13, 392.0, 466.16, 587.33], // Cm9
+      [233.08, 293.66, 349.23, 440.0, 523.25], // Bbmaj9
+    ],
+    bassline: [73.42, 49.0, 65.41, 58.27],
+    arpNotes: [587.33, 659.25, 783.99, 880.0, 659.25, 587.33, 523.25, 440.0],
+    cutoffHz: 620,
+  },
+  {
+    id: 'citadel-horizon',
+    title: 'Citadel Night Express',
+    stationName: 'Metro Synth',
+    frequency: '107.9 FM',
+    bpm: 102,
+    vibe: 'Pulsing Coastal Cruise Groove',
+    chords: [
+      [164.81, 246.94, 293.66, 392.0, 493.88], // Em9
+      [130.81, 196.0, 246.94, 329.63, 392.0], // Cmaj7
+      [146.83, 220.0, 293.66, 349.23, 440.0], // Dm7
+      [246.94, 293.66, 369.99, 440.0, 587.33], // Bm7
+    ],
+    bassline: [41.2, 65.41, 73.42, 61.74],
+    arpNotes: [659.25, 783.99, 987.77, 1174.66, 987.77, 783.99, 659.25, 587.33],
+    cutoffHz: 1040,
+  },
+];
 
 const LEGACY_STORAGE_KEY = 'frostline_plow_save_v1';
 const UI_PREFS_STORAGE_KEY = 'frostline_plow_ui_prefs_v1';
@@ -42,35 +114,33 @@ export const CAMERA_VIEWS: {
     id: 'normal',
     label: 'Normal (Isometric)',
     shortLabel: 'Normal',
-    description: 'Classic elevated isometric view over the snow-covered village.',
+    description: 'Elevated isometric view over neon boulevards and bus curb bays.',
   },
   {
     id: 'inside',
-    label: 'Inside Vehicle',
+    label: 'Inside Bus Deck',
     shortLabel: 'Inside Cab',
-    description: 'First-person cockpit view with rotating wheel, gauges, and front blade.',
+    description: 'First-person transit bus driver seat with roof, mirror, farebox & synth radio.',
   },
   {
     id: 'chase',
     label: 'Back View',
     shortLabel: 'Back View',
-    description: 'Dynamic third-person chase camera trailing behind your snowplow.',
+    description: 'Classic GTA-style wide chase camera trailing behind your transit bus.',
   },
   {
     id: 'side',
     label: 'Quarter Hero',
     shortLabel: 'Quarter',
-    description: 'Low rear-quarter angle showcasing drifts, tires, and aurora sky.',
+    description: 'Cinematic rear-quarter angle showing city skyscrapers, palms, and coach drift.',
   },
   {
     id: 'topdown',
     label: 'Overhead Drone',
     shortLabel: 'Overhead',
-    description: 'High bird’s-eye view to spot remaining snowdrifts and driveways.',
+    description: 'High bird’s-eye metropolis view to spot distant routes and shortcuts.',
   },
 ];
-
-export const CAMERA_VIEW_TIME_LIMIT_SEC = 300;
 
 export function formatCountdownMmSs(totalSec: number): string {
   const clamped = Math.max(0, Math.ceil(totalSec));
@@ -106,59 +176,59 @@ export function detectDefaultRegion(): LeaderboardRegion {
 export const PAINT_LIVERIES: PaintLiveryDef[] = [
   {
     id: 'hearth-gold',
-    name: 'Hearth Gold',
+    name: 'Vice Cab Yellow',
     bodyHex: '#f59e0b',
     accentHex: '#fef3c7',
-    metalness: 0.24,
-    roughness: 0.34,
+    metalness: 0.28,
+    roughness: 0.3,
   },
   {
     id: 'aurora-teal',
-    name: 'Aurora Teal',
+    name: 'Ocean Drive Teal',
     bodyHex: '#14b8a6',
     accentHex: '#99f6e4',
-    metalness: 0.38,
-    roughness: 0.26,
-  },
-  {
-    id: 'alpine-cyan',
-    name: 'Alpine Cyan',
-    bodyHex: '#0ea5e9',
-    accentHex: '#bae6fd',
-    metalness: 0.36,
-    roughness: 0.25,
-  },
-  {
-    id: 'crimson-rescue',
-    name: 'Crimson Rescue',
-    bodyHex: '#e11d48',
-    accentHex: '#fecdd3',
-    metalness: 0.3,
-    roughness: 0.28,
-  },
-  {
-    id: 'glacier-pearl',
-    name: 'Glacier Pearl',
-    bodyHex: '#e2e8f0',
-    accentHex: '#38bdf8',
-    metalness: 0.45,
-    roughness: 0.2,
-  },
-  {
-    id: 'starlight-violet',
-    name: 'Starlight Violet',
-    bodyHex: '#7c3aed',
-    accentHex: '#ddd6fe',
-    metalness: 0.42,
+    metalness: 0.4,
     roughness: 0.24,
   },
   {
+    id: 'alpine-cyan',
+    name: 'Leonida Cyan',
+    bodyHex: '#0ea5e9',
+    accentHex: '#bae6fd',
+    metalness: 0.38,
+    roughness: 0.24,
+  },
+  {
+    id: 'crimson-rescue',
+    name: 'Sunset Flamingo',
+    bodyHex: '#e11d48',
+    accentHex: '#fecdd3',
+    metalness: 0.34,
+    roughness: 0.26,
+  },
+  {
+    id: 'glacier-pearl',
+    name: 'Starfish Pearl',
+    bodyHex: '#e2e8f0',
+    accentHex: '#38bdf8',
+    metalness: 0.48,
+    roughness: 0.18,
+  },
+  {
+    id: 'starlight-violet',
+    name: 'Neon Club Violet',
+    bodyHex: '#7c3aed',
+    accentHex: '#ddd6fe',
+    metalness: 0.45,
+    roughness: 0.22,
+  },
+  {
     id: 'pine-emerald',
-    name: 'Pine Emerald',
+    name: 'Palm Mint Emerald',
     bodyHex: '#10b981',
     accentHex: '#a7f3d0',
-    metalness: 0.34,
-    roughness: 0.28,
+    metalness: 0.36,
+    roughness: 0.26,
   },
 ];
 
@@ -185,28 +255,28 @@ export interface BladeStyleDef {
 export const BLADE_STYLES: BladeStyleDef[] = [
   {
     id: 'v-blade',
-    name: 'Standard V-Blade',
-    tagline: 'Balanced wedge wing engineered for village streets.',
+    name: 'Classic Transit Bumper',
+    tagline: 'Heavy-duty coastal coach steel bumper with twin chrome guards.',
     cost: 0,
-    bonusLabel: 'Standard Geometry',
+    bonusLabel: 'Standard Curb Clearance',
     swathBonus: 0,
     driftPunchBonus: 0,
   },
   {
     id: 'dozer-wing',
-    name: 'Box Dozer Wing',
-    tagline: 'Heavy-duty straight pusher with steel side spill-guards.',
+    name: 'Aero Coach Splitter',
+    tagline: 'Lowered front air dam that sharpens high-speed boulevard cornering.',
     cost: 140,
-    bonusLabel: '+0.35m Swath',
+    bonusLabel: '+8% Cornering Bite & Wide Boarding',
     swathBonus: 0.35,
     driftPunchBonus: 0.08,
   },
   {
     id: 'aurora-scoop',
-    name: 'Twin-Turbine Scoop',
-    tagline: 'Flared high-velocity curl blade that slices tall drifts.',
+    name: 'Armored Express Cowcatcher',
+    tagline: 'Reinforced transit push frame shielding passenger tips from bumps.',
     cost: 260,
-    bonusLabel: '+0.55m Swath & +15% Punch',
+    bonusLabel: '+15% Bump Protection & +10% Tip',
     swathBonus: 0.55,
     driftPunchBonus: 0.15,
   },
@@ -223,31 +293,31 @@ export interface RoofGearDef {
 export const ROOF_GEARS: RoofGearDef[] = [
   {
     id: 'none',
-    name: 'Factory Cab Roof',
-    tagline: 'Streamlined factory roof with single amber beacon.',
+    name: 'Classic LED Route Header',
+    tagline: 'Illuminated VICE TRANSIT brow & dual rooftop climate pods.',
     cost: 0,
-    bonusLabel: 'Baseline Profile',
+    bonusLabel: 'Baseline Boarding Range',
   },
   {
     id: 'strobe-bar',
-    name: 'Dual Aurora Strobe',
-    tagline: 'Wide cyan-amber emergency roof lightbar for night storms.',
+    name: 'Neon Express Lightbar',
+    tagline: 'Wide cyan-amber transit strobe array with long-range night beams.',
     cost: 110,
-    bonusLabel: '+20% Beam Power',
+    bonusLabel: '+20% Headlight Reach',
   },
   {
     id: 'alpine-rack',
-    name: 'Expedition Ski Rack',
-    tagline: 'Tubular expedition roof cage with rescue shovel & boards.',
+    name: 'Beach Surf & Luggage Rack',
+    tagline: 'Coastal tourist roof carrier strapped with twin pastel surfboards.',
     cost: 180,
-    bonusLabel: '+12% Drift Crawl',
+    bonusLabel: '+12% Tourist Tip Bonus',
   },
   {
     id: 'salt-spreader',
-    name: 'Salt Hopper Rig',
-    tagline: 'Illuminated rear rotary spreader boosting black-ice bite.',
+    name: 'GT Bus Spoiler & Whip Antenna',
+    tagline: 'Rear coach aero wing & dispatch whip antenna for wet-road stability.',
     cost: 250,
-    bonusLabel: '+15% Ice Grip',
+    bonusLabel: '+15% Wet-Road Grip',
   },
 ];
 
@@ -260,9 +330,9 @@ export interface UnderglowDef {
 
 export const UNDERGLOW_OPTIONS: UnderglowDef[] = [
   { id: 'off', name: 'No Underglow', cost: 0, hex: null },
-  { id: 'aurora-teal', name: 'Aurora Teal LED', cost: 95, hex: '#2dd4bf' },
-  { id: 'hearth-amber', name: 'Hearth Gold LED', cost: 95, hex: '#f59e0b' },
-  { id: 'alpine-cyan', name: 'Alpine Cyan LED', cost: 120, hex: '#38bdf8' },
+  { id: 'aurora-teal', name: 'Vice Neon Teal LED', cost: 95, hex: '#2dd4bf' },
+  { id: 'hearth-amber', name: 'Sunset Gold LED', cost: 95, hex: '#f59e0b' },
+  { id: 'alpine-cyan', name: 'Miami Cyan LED', cost: 120, hex: '#38bdf8' },
 ];
 
 export interface DriveTuneDef {
@@ -275,21 +345,21 @@ export interface DriveTuneDef {
 export const DRIVE_TUNES: DriveTuneDef[] = [
   {
     id: 'balanced',
-    name: 'Balanced Utility',
-    tagline: 'Even top speed, steady cornering grip, and smooth turbo burn.',
+    name: 'Metro Cruiser Spec',
+    tagline: 'Smooth boulevard acceleration, predictable coach drifts, and steady VIP comfort.',
     statSummary: '100% Speed · 100% Grip',
   },
   {
     id: 'torque',
-    name: 'Deep-Snow Torque',
-    tagline: 'Low-gear traction built to power straight through deep storm drifts.',
-    statSummary: '+20% Drift Punch · -5% Top Speed',
+    name: 'Air-Ride Luxury Spec',
+    tagline: 'Planted air suspension that cushions bumps and boosts rider tip retention.',
+    statSummary: '+20% Bump Cushion · -5% Top Speed',
   },
   {
     id: 'sprint',
-    name: 'Ice-Sprint Diff',
-    tagline: 'Tall gear ratio and crisp turn-in for chasing Global Top 10 times.',
-    statSummary: '+10% Speed & Turn · +8% Turbo Burn',
+    name: 'Midnight Express Spec',
+    tagline: 'Tall highway gears and snappy turn-in built for setting Global Top 10 bus times.',
+    statSummary: '+10% Speed & Turn · +8% Nitro Burn',
   },
 ];
 
@@ -307,26 +377,26 @@ export function getPaintLivery(id: PaintLiveryId): PaintLiveryDef {
 export const UPGRADE_DEFS: UpgradeDef[] = [
   {
     key: 'bladeWidth',
-    name: 'V-Plow Blade',
-    tagline: 'Widens your steel plow swath & pushes bigger snow berms.',
+    name: 'Wide Boarding Doors',
+    tagline: 'Expands bus stop boarding radius & smooths curbside passenger drop-offs.',
     maxLevel: 4,
     baseCost: 85,
     costMultiplier: 1.65,
-    statLabel: (lvl) => `${(2.4 + lvl * 0.45).toFixed(1)}m Swath`,
+    statLabel: (lvl) => `${(6.8 + lvl * 1.0).toFixed(1)}m Zone`,
   },
   {
     key: 'turboBoiler',
-    name: 'Turbo Boiler',
-    tagline: 'Expands boost tank capacity and supercharges recharge rate.',
+    name: 'Twin Coach Nitro',
+    tagline: 'Expands nitro tank capacity and supercharges highway boost recharge.',
     maxLevel: 4,
     baseCost: 90,
     costMultiplier: 1.65,
-    statLabel: (lvl) => `+${lvl * 25}% Boost`,
+    statLabel: (lvl) => `+${lvl * 25}% Nitro`,
   },
   {
     key: 'studdedTires',
-    name: 'Studded Tires',
-    tagline: 'Sharpens drift grip, cornering snap, and icy road traction.',
+    name: 'Wide Transit Radials',
+    tagline: 'Sharpens heavy-coach cornering snap, drift recovery, and rain bite.',
     maxLevel: 4,
     baseCost: 75,
     costMultiplier: 1.6,
@@ -334,17 +404,17 @@ export const UPGRADE_DEFS: UpgradeDef[] = [
   },
   {
     key: 'heatedBlower',
-    name: 'Side Snow-Thrower',
-    tagline: 'Melts deep snowdrifts faster and widens side-clearing plume.',
+    name: 'Digital Farebox & Air Ride',
+    tagline: 'Boosts base ticket fare multiplier, express tips & suspension damping.',
     maxLevel: 4,
     baseCost: 110,
     costMultiplier: 1.7,
-    statLabel: (lvl) => `+${lvl * 20}% Clear Power`,
+    statLabel: (lvl) => `+${lvl * 20}% Fare Pay`,
   },
   {
     key: 'alpineLamps',
-    name: 'Halogen Rig',
-    tagline: 'Brightens twin cab beams & amber beacon for snowy nights.',
+    name: 'HID Coach Headlights',
+    tagline: 'Brightens wide bus beams & illuminated route sign for Vice nights.',
     maxLevel: 4,
     baseCost: 65,
     costMultiplier: 1.55,
@@ -366,11 +436,13 @@ export const DEFAULT_SETTINGS: GameSettings = {
   autoCycleTime: true,
   snowfall: 'normal',
   cameraZoom: 'standard',
-  cameraView: 'normal',
+  cameraView: 'chase',
   bladeTrail: 'standard',
   steering: 'balanced',
-  speedUnit: 'kmh',
+  speedUnit: 'mph',
   showCallouts: true,
+  radioEnabled: true,
+  radioTrackIndex: 0,
 };
 
 export function createDefaultSave(): SaveData {
@@ -458,12 +530,13 @@ export function sanitizeSaveData(raw: unknown): SaveData {
         : detectDefaultRegion();
 
     const parsedCameraView =
+      rawSettings.cameraView === 'normal' ||
       rawSettings.cameraView === 'inside' ||
       rawSettings.cameraView === 'chase' ||
       rawSettings.cameraView === 'side' ||
       rawSettings.cameraView === 'topdown'
         ? rawSettings.cameraView
-        : 'normal';
+        : 'chase';
 
     const rawUpgrades = parsed.upgrades || ({} as Partial<UpgradeLevels>);
     const clampLvl = (v: unknown) =>
@@ -528,8 +601,15 @@ export function sanitizeSaveData(raw: unknown): SaveData {
           rawSettings.steering === 'relaxed' || rawSettings.steering === 'sharp'
             ? rawSettings.steering
             : 'balanced',
-        speedUnit: rawSettings.speedUnit === 'mph' ? 'mph' : 'kmh',
+        speedUnit: rawSettings.speedUnit === 'kmh' ? 'kmh' : 'mph',
         showCallouts: rawSettings.showCallouts !== false,
+        radioEnabled: rawSettings.radioEnabled !== false,
+        radioTrackIndex:
+          typeof rawSettings.radioTrackIndex === 'number' && Number.isFinite(rawSettings.radioTrackIndex)
+            ? ((Math.floor(rawSettings.radioTrackIndex) % SYNTHWAVE_RADIO_TRACKS.length) +
+                SYNTHWAVE_RADIO_TRACKS.length) %
+              SYNTHWAVE_RADIO_TRACKS.length
+            : 0,
       },
     };
   } catch {
@@ -540,7 +620,6 @@ export function sanitizeSaveData(raw: unknown): SaveData {
 export function createGuestSessionSave(): SaveData {
   const fresh = createDefaultSave();
   try {
-    // Clear legacy shared progress key so guest runs never inherit stale campaign saves
     window.localStorage.removeItem(LEGACY_STORAGE_KEY);
     const rawPrefs = window.localStorage.getItem(UI_PREFS_STORAGE_KEY);
     if (!rawPrefs) return fresh;
@@ -558,7 +637,7 @@ export function createGuestSessionSave(): SaveData {
       settings: {
         ...fresh.settings,
         theme: prefs.theme === 'light' ? 'light' : 'dark',
-        speedUnit: prefs.speedUnit === 'mph' ? 'mph' : 'kmh',
+        speedUnit: prefs.speedUnit === 'kmh' ? 'kmh' : 'mph',
       },
     };
   } catch {
@@ -589,6 +668,9 @@ export function getUpgradeCost(def: UpgradeDef, currentLevel: number): number {
 
 export interface ComputedTruckStats {
   bladeHalfWidth: number;
+  hailRadius: number;
+  fareMultiplier: number;
+  bumpResistance: number;
   maxSpeed: number;
   accel: number;
   turnSpeed: number;
@@ -605,39 +687,39 @@ export function computeTruckStats(
   upgrades: UpgradeLevels,
   rig: RigCustomization = DEFAULT_RIG_CUSTOMIZATION,
 ): ComputedTruckStats {
-  const bladeLvl = upgrades.bladeWidth ?? 0;
+  const hailLvl = upgrades.bladeWidth ?? 0;
   const turboLvl = upgrades.turboBoiler ?? 0;
   const tireLvl = upgrades.studdedTires ?? 0;
-  const blowerLvl = upgrades.heatedBlower ?? 0;
+  const meterLvl = upgrades.heatedBlower ?? 0;
   const lampLvl = upgrades.alpineLamps ?? 0;
 
-  const bladeDef = BLADE_STYLES.find((b) => b.id === rig.bladeStyle) ?? BLADE_STYLES[0];
+  const bumperDef = BLADE_STYLES.find((b) => b.id === rig.bladeStyle) ?? BLADE_STYLES[0];
   const speedTuneMult =
     rig.driveTune === 'sprint' ? 1.1 : rig.driveTune === 'torque' ? 0.95 : 1.0;
   const turnTuneMult =
     rig.driveTune === 'sprint' ? 1.14 : rig.driveTune === 'torque' ? 0.96 : 1.0;
-  const punchTuneBonus = rig.driveTune === 'torque' ? 0.2 : 0;
+  const cushionTuneBonus = rig.driveTune === 'torque' ? 0.2 : 0;
   const turboCapTuneMult = rig.driveTune === 'sprint' ? 0.92 : 1.0;
 
   const gripGearBonus = rig.roofGear === 'salt-spreader' ? 1.15 : 1.0;
-  const crawlGearBonus = rig.roofGear === 'alpine-rack' ? 0.05 : 0;
+  const touristTipGearBonus = rig.roofGear === 'alpine-rack' ? 0.12 : 0;
   const lampGearMult = rig.roofGear === 'strobe-bar' ? 1.2 : 1.0;
 
   return {
-    bladeHalfWidth: 1.35 + bladeLvl * 0.28 + bladeDef.swathBonus * 0.5,
-    maxSpeed: (17.8 + turboLvl * 1.1 + blowerLvl * 0.45) * speedTuneMult,
-    accel: 34.0 + tireLvl * 2.5 + turboLvl * 1.8,
-    turnSpeed: (3.1 + tireLvl * 0.25) * turnTuneMult,
+    bladeHalfWidth: 1.35 + hailLvl * 0.14 + bumperDef.swathBonus * 0.2,
+    hailRadius: 6.8 + hailLvl * 1.0 + bumperDef.swathBonus * 1.2,
+    fareMultiplier: 1.0 + meterLvl * 0.2 + touristTipGearBonus + (rig.bladeStyle === 'aurora-scoop' ? 0.1 : 0),
+    bumpResistance: Math.min(0.65, meterLvl * 0.08 + cushionTuneBonus + bumperDef.driftPunchBonus),
+    maxSpeed: (32.5 + turboLvl * 2.1 + meterLvl * 0.65) * speedTuneMult,
+    accel: 20.5 + tireLvl * 1.5 + turboLvl * 1.2,
+    turnSpeed: (2.85 + tireLvl * 0.24) * turnTuneMult,
     grip: (6.8 + tireLvl * 1.25) * gripGearBonus,
-    turboCapacitySec: (2.8 + turboLvl * 0.65) * turboCapTuneMult,
-    turboRechargeRate: 0.36 + turboLvl * 0.08,
-    turboSpeedMult: 1.56 + turboLvl * 0.08,
-    driftPunch: 1.0 + blowerLvl * 0.22 + bladeDef.driftPunchBonus + punchTuneBonus,
-    deepDriftResistance: Math.max(
-      0.16,
-      0.5 - blowerLvl * 0.08 - crawlGearBonus - (rig.driveTune === 'torque' ? 0.06 : 0),
-    ),
-    lampIntensity: (1.15 + lampLvl * 0.55) * lampGearMult,
+    turboCapacitySec: (3.2 + turboLvl * 0.75) * turboCapTuneMult,
+    turboRechargeRate: 0.42 + turboLvl * 0.09,
+    turboSpeedMult: 1.54 + turboLvl * 0.08,
+    driftPunch: 1.0 + meterLvl * 0.2 + bumperDef.driftPunchBonus + cushionTuneBonus,
+    deepDriftResistance: 0.15,
+    lampIntensity: (1.35 + lampLvl * 0.6) * lampGearMult,
   };
 }
 
@@ -667,9 +749,9 @@ export function buildLevelCrateReward(
     return {
       levelNumber,
       kind: 'bucks',
-      title: 'Replay Appreciation Bonus',
-      description: `Mystery crate for Level ${levelNumber} was already opened — villagers chipped in extra coffee & Snow Bucks!`,
-      bonusBucks: 35 + levelNumber * 4,
+      title: 'Repeat Fare Tip Jar',
+      description: `Mystery crate for District ${levelNumber} was already opened — regular riders slipped you extra Vice Cash!`,
+      bonusBucks: 40 + levelNumber * 5,
       alreadyClaimed: true,
     };
   }
@@ -680,9 +762,9 @@ export function buildLevelCrateReward(
     return {
       levelNumber,
       kind: 'paint',
-      title: `${paint.name} Rig Paint Unlocked!`,
-      description: `Villagers gifted a metallic clearcoat ${paint.name} paint finish plus bonus Snow Bucks.`,
-      bonusBucks: 65 + levelNumber * 8,
+      title: `${paint.name} Cab Paint Unlocked!`,
+      description: `VIP riders sponsored a metallic clearcoat ${paint.name} taxi finish plus bonus Vice Cash.`,
+      bonusBucks: 70 + levelNumber * 8,
       paintId,
       paintName: paint.name,
       paintHex: paint.bodyHex,
@@ -696,8 +778,8 @@ export function buildLevelCrateReward(
         levelNumber,
         kind: 'upgrade',
         title: `Free Mechanic Otto Tune: ${candidate.name}!`,
-        description: `Otto dropped a complimentary ${candidate.name} upgrade crate plus extra Snow Bucks!`,
-        bonusBucks: 60 + levelNumber * 7,
+        description: `Otto dropped a complimentary ${candidate.name} upgrade crate at the cab stand plus Vice Cash!`,
+        bonusBucks: 65 + levelNumber * 7,
         upgradeKey: candidate.key,
         upgradeName: candidate.name,
       };
@@ -705,23 +787,23 @@ export function buildLevelCrateReward(
   }
 
   const chestTitles = [
-    'Mayor’s Hearth Gold Stash',
-    'Aurora Crystal Supply Crate',
-    'Glacier Express Tip Jar',
-    'Bakery Cinnamon Gold Box',
-    'Summit Bell-Tower Treasury',
+    'Ocean Drive VIP Tip Box',
+    'Starfish Pier Dispatch Bonus',
+    'Neon Club Midnight Gratuity',
+    'Leonida Marina Gold Stash',
+    'Vice Citadel Executive Vault',
   ];
   const title =
     levelNumber === TOTAL_CAMPAIGN_LEVELS
-      ? 'Grand Aurora Champion Treasury'
+      ? 'Grand Leonida Cab Champion Vault'
       : chestTitles[levelNumber % chestTitles.length];
-  const bonusBucks = 85 + levelNumber * 14;
+  const bonusBucks = 90 + levelNumber * 15;
 
   return {
     levelNumber,
     kind: 'bucks',
     title,
-    description: `Level ${levelNumber} surprise crate burst open with $${bonusBucks} bonus Snow Bucks!`,
+    description: `District ${levelNumber} dispatch crate popped open with $${bonusBucks} bonus Vice Cash!`,
     bonusBucks,
   };
 }

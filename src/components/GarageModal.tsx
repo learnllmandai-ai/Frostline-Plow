@@ -152,11 +152,11 @@ export const GarageModal: React.FC<GarageModalProps> = ({
             <div className="rounded-xl border border-cyan-300/80 bg-white/94 px-4 py-2.5 shadow-xl dark:border-cyan-500/40 dark:bg-slate-900/92">
               <div className="flex items-center gap-2 text-xs font-bold tracking-wider text-teal-700 uppercase dark:text-teal-300">
                 <Wrench className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400" />
-                <span>Alpine Village Garage &amp; Custom Shop</span>
+                <span>Vice Cab Bus Depot &amp; Custom Shop</span>
               </div>
-              <div className="font-display text-lg font-bold text-slate-900 dark:text-slate-50">
-                Outfitting, Paint Bay &amp; 3D Rig Gear
-              </div>
+              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-slate-50">
+                Bus Upgrades, Metallic Paint &amp; Roof Gear
+              </h2>
             </div>
 
             {/* Compact Turntable Quick Spin in Top Bar */}
@@ -264,7 +264,7 @@ export const GarageModal: React.FC<GarageModalProps> = ({
                 }`}
               >
                 <Palette className="h-3.5 w-3.5" />
-                <span>Paint &amp; 3D Rig Gear</span>
+                <span>Paint &amp; 3D Bus Gear</span>
               </button>
 
               <button
@@ -286,9 +286,9 @@ export const GarageModal: React.FC<GarageModalProps> = ({
             {/* Live Performance Telemetry Strip */}
             <div className="flex flex-wrap items-center gap-3 text-[11px] font-medium text-slate-600 dark:text-slate-300">
               <span>
-                Swath:{' '}
+                Hail:{' '}
                 <strong className="font-mono-num text-teal-700 dark:text-teal-300">
-                  {(stats.bladeHalfWidth * 2).toFixed(1)}m
+                  {stats.hailRadius.toFixed(1)}m
                 </strong>
               </span>
               <span aria-hidden="true">·</span>
@@ -302,12 +302,12 @@ export const GarageModal: React.FC<GarageModalProps> = ({
               <span>
                 Grip:{' '}
                 <strong className="font-mono-num text-amber-600 dark:text-amber-300">
-                  {Math.round((stats.grip / 6.8) * 100)}%
+                  {Math.round((stats.grip / 7.4) * 100)}%
                 </strong>
               </span>
               <span aria-hidden="true">·</span>
               <span>
-                Turbo:{' '}
+                Nitro:{' '}
                 <strong className="font-mono-num text-slate-900 dark:text-slate-100">
                   {stats.turboCapacitySec.toFixed(1)}s
                 </strong>
@@ -477,10 +477,10 @@ export const GarageModal: React.FC<GarageModalProps> = ({
 
               {/* 3D Hardware Slots: Plow Blade Style, Roof/Bed Gear, Underglow */}
               <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-                {/* Plow Blade Style */}
+                {/* Front Bumper & Splitter */}
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/70">
                   <div className="mb-2 text-xs font-bold text-slate-800 dark:text-slate-100">
-                    Plow Blade Geometry
+                    Front Bumper &amp; Splitter
                   </div>
                   <div className="space-y-1.5">
                     {BLADE_STYLES.map((b) => {
@@ -516,10 +516,10 @@ export const GarageModal: React.FC<GarageModalProps> = ({
                   </div>
                 </div>
 
-                {/* Roof & Bed Hardware */}
+                {/* Roof Lightbox & Gear */}
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/70">
                   <div className="mb-2 text-xs font-bold text-slate-800 dark:text-slate-100">
-                    Roof &amp; Rear Bed Hardware
+                    Roof Lightbox &amp; Coastal Gear
                   </div>
                   <div className="space-y-1.5">
                     {ROOF_GEARS.map((g) => {
@@ -642,8 +642,8 @@ export const GarageModal: React.FC<GarageModalProps> = ({
                     <span>Inspection Bay Tests</span>
                   </div>
                   <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-400">
-                    Test your upgraded halogen beams, underglow intensity, dual air horn, and engine
-                    Vroom growl before heading out.
+                    Test your HID neon beams, underglow intensity, dual bus air horn, and heavy
+                    diesel-turbo spool before hitting Ocean Drive.
                   </p>
                 </div>
 
@@ -654,7 +654,7 @@ export const GarageModal: React.FC<GarageModalProps> = ({
                     className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-400/70 bg-gradient-to-r from-amber-400 to-amber-500 px-3 py-2.5 text-xs font-bold whitespace-nowrap text-slate-950 shadow-xs hover:brightness-105"
                   >
                     <Lightbulb className="h-4 w-4" />
-                    <span>Horn &amp; Flash Beams</span>
+                    <span>Air Horn &amp; Beams</span>
                   </button>
                   <button
                     type="button"
@@ -662,7 +662,7 @@ export const GarageModal: React.FC<GarageModalProps> = ({
                     className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-cyan-400/70 bg-gradient-to-r from-teal-400 to-cyan-400 px-3 py-2.5 text-xs font-bold whitespace-nowrap text-slate-950 shadow-xs hover:brightness-105"
                   >
                     <Volume2 className="h-4 w-4" />
-                    <span>Rev Engine Vroom</span>
+                    <span>Rev Bus Diesel</span>
                   </button>
                 </div>
               </div>

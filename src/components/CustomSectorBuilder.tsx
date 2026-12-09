@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   Hammer,
   Play,
-  Snowflake,
+  CloudRain,
   Sunrise,
   Sun,
   Sunset,
@@ -26,13 +26,13 @@ interface CustomSectorBuilderProps {
 }
 
 const DEFAULT_DRAFT: CustomSectorDraft = {
-  name: 'Aurora Ridge Sandbox',
+  name: 'Ocean Sunset Sandbox',
   pattern: 'figureEight',
   timePreset: 'dusk',
-  snowfallPct: 45,
+  snowfallPct: 30,
   snowDepthMultiplier: 1.15,
-  drivewayCount: 3,
-  targetClearPct: 68,
+  drivewayCount: 4,
+  targetClearPct: 100,
   hasIcePatches: false,
 };
 
@@ -56,15 +56,15 @@ export const CustomSectorBuilder: React.FC<CustomSectorBuilderProps> = ({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-teal-400/25 via-cyan-400/25 to-amber-400/25 text-teal-600 dark:text-teal-300">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-pink-400/25 via-cyan-400/25 to-amber-400/25 text-teal-600 dark:text-teal-300">
             <MapIcon className="h-5 w-5" />
           </div>
           <div>
             <h2 className="font-display text-lg font-bold text-slate-900 dark:text-slate-50">
-              Custom 3D Sector Builder
+              Custom 3D District Builder
             </h2>
             <p className="text-xs text-slate-600 dark:text-slate-400">
-              Design road geometry, alpine lighting, snowstorm depth, and black-ice hazards locally.
+              Design coastal street layouts, neon sky lighting, tropical rain, and fare counts locally.
             </p>
           </div>
         </div>
@@ -72,27 +72,27 @@ export const CustomSectorBuilder: React.FC<CustomSectorBuilderProps> = ({
         <button
           type="button"
           onClick={() => handleBuildSector()}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-teal-400 via-cyan-400 to-amber-400 px-4 py-2 font-display text-sm font-bold whitespace-nowrap text-slate-950 shadow-md transition-transform hover:brightness-105 active:scale-[0.98]"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-teal-400 via-cyan-400 to-amber-400 px-4 py-2 font-display text-sm font-bold whitespace-nowrap shrink-0 text-slate-950 shadow-md transition-transform hover:brightness-105 active:scale-[0.98]"
         >
           <Hammer className="h-4 w-4" />
-          <span>Build Sector</span>
+          <span>Build District</span>
         </button>
       </div>
 
       {/* Two-Column Asymmetric Layout: Builder Controls (Left) + Presets & Queue (Right) */}
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Left: Structured Sector Controls */}
+        {/* Left: Structured District Controls */}
         <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/75 lg:col-span-7">
-          {/* Sector Name */}
+          {/* District Name */}
           <div>
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-200">
-              Sector Name
+              District Name
               <input
                 type="text"
                 maxLength={42}
                 value={draft.name}
                 onChange={(e) => setDraft((prev) => ({ ...prev, name: e.target.value }))}
-                placeholder="e.g. Frostpeak Figure-Eight"
+                placeholder="e.g. Ocean Sunset Figure-Eight"
                 className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:border-cyan-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               />
             </label>
@@ -101,7 +101,7 @@ export const CustomSectorBuilder: React.FC<CustomSectorBuilderProps> = ({
           {/* Road Pattern Cards */}
           <div>
             <div className="mb-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">
-              Road Network Pattern
+              Street Network Pattern
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {CUSTOM_LAYOUT_OPTIONS.map((opt) => {
@@ -130,7 +130,7 @@ export const CustomSectorBuilder: React.FC<CustomSectorBuilderProps> = ({
           {/* Time of Day Segmented Buttons */}
           <div>
             <div className="mb-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">
-              Sky &amp; Aurora Phase
+              Coastal Sky &amp; Neon Phase
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {CUSTOM_TIME_OPTIONS.map((t) => {
@@ -140,7 +140,7 @@ export const CustomSectorBuilder: React.FC<CustomSectorBuilderProps> = ({
                     key={t.id}
                     type="button"
                     onClick={() => setDraft((prev) => ({ ...prev, timePreset: t.id }))}
-                    className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-bold whitespace-nowrap transition-colors ${
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
                       active
                         ? 'border-amber-400 bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 shadow-xs'
                         : 'border-slate-300 bg-white text-slate-700 hover:border-cyan-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
@@ -158,17 +158,17 @@ export const CustomSectorBuilder: React.FC<CustomSectorBuilderProps> = ({
           </div>
 
           {/* Numeric Sliders */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <label className="block rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-center justify-between text-xs font-semibold">
-                <span className="text-slate-700 dark:text-slate-200">Snowfall Intensity</span>
+                <span className="text-slate-700 dark:text-slate-200">Rain &amp; Mist</span>
                 <span className="font-mono-num font-bold text-cyan-700 dark:text-cyan-300">
                   {draft.snowfallPct}%
                 </span>
               </div>
               <input
                 type="range"
-                min={20}
+                min={15}
                 max={95}
                 step={5}
                 value={draft.snowfallPct}
@@ -181,14 +181,14 @@ export const CustomSectorBuilder: React.FC<CustomSectorBuilderProps> = ({
 
             <label className="block rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-center justify-between text-xs font-semibold">
-                <span className="text-slate-700 dark:text-slate-200">Snow Drift Depth</span>
+                <span className="text-slate-700 dark:text-slate-200">Tip Multiplier</span>
                 <span className="font-mono-num font-bold text-teal-700 dark:text-teal-300">
                   {draft.snowDepthMultiplier.toFixed(2)}x
                 </span>
               </div>
               <input
                 type="range"
-                min={0.75}
+                min={0.85}
                 max={1.65}
                 step={0.05}
                 value={draft.snowDepthMultiplier}
@@ -201,55 +201,35 @@ export const CustomSectorBuilder: React.FC<CustomSectorBuilderProps> = ({
 
             <label className="block rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-center justify-between text-xs font-semibold">
-                <span className="text-slate-700 dark:text-slate-200">Clear Goal %</span>
+                <span className="text-slate-700 dark:text-slate-200">Passenger Fares</span>
                 <span className="font-mono-num font-bold text-amber-600 dark:text-amber-300">
-                  {draft.targetClearPct}%
-                </span>
-              </div>
-              <input
-                type="range"
-                min={45}
-                max={85}
-                step={1}
-                value={draft.targetClearPct}
-                onChange={(e) =>
-                  setDraft((prev) => ({ ...prev, targetClearPct: Number(e.target.value) }))
-                }
-                className="mt-2 w-full accent-amber-500"
-              />
-            </label>
-
-            <label className="block rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex items-center justify-between text-xs font-semibold">
-                <span className="text-slate-700 dark:text-slate-200">Cabin Driveways</span>
-                <span className="font-mono-num font-bold text-slate-800 dark:text-slate-100">
                   {draft.drivewayCount}
                 </span>
               </div>
               <input
                 type="range"
                 min={2}
-                max={5}
+                max={6}
                 step={1}
                 value={draft.drivewayCount}
                 onChange={(e) =>
                   setDraft((prev) => ({ ...prev, drivewayCount: Number(e.target.value) }))
                 }
-                className="mt-2 w-full accent-cyan-500"
+                className="mt-2 w-full accent-amber-500"
               />
             </label>
           </div>
 
-          {/* Black Ice Hazard Toggle */}
+          {/* Wet Asphalt Hazard Toggle */}
           <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center gap-2 text-xs">
               <AlertTriangle className="h-4 w-4 text-cyan-600 dark:text-cyan-300" />
               <div>
                 <div className="font-bold text-slate-800 dark:text-slate-100">
-                  Black Ice Traction Hazard
+                  Wet Asphalt Rain Slicks
                 </div>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Clears slick frozen tarmac beneath snow (+$40 bonus payout).
+                  Adds glossy storm puddles across boulevards (+$40 hazard payout).
                 </div>
               </div>
             </div>
@@ -258,24 +238,24 @@ export const CustomSectorBuilder: React.FC<CustomSectorBuilderProps> = ({
               onClick={() =>
                 setDraft((prev) => ({ ...prev, hasIcePatches: !prev.hasIcePatches }))
               }
-              className={`rounded-lg px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
+              className={`rounded-lg px-3 py-1.5 text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
                 draft.hasIcePatches
                   ? 'bg-gradient-to-r from-cyan-400 to-teal-400 text-slate-950 shadow-xs'
                   : 'border border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
               }`}
             >
-              {draft.hasIcePatches ? 'Ice On' : 'Ice Off'}
+              {draft.hasIcePatches ? 'Slicks On' : 'Slicks Off'}
             </button>
           </div>
         </div>
 
-        {/* Right: Quick Templates + Built Sector Queue */}
+        {/* Right: Quick Templates + Built District Queue */}
         <div className="flex flex-col gap-4 lg:col-span-5">
           {/* Quick Presets */}
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/75">
             <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-100">
-              <Snowflake className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-300" />
-              <span>Quick Starter Templates</span>
+              <CloudRain className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-300" />
+              <span>Quick Starter Districts</span>
             </div>
             <div className="mt-2.5 flex flex-col gap-1.5">
               {CUSTOM_STARTER_PRESETS.map((preset) => (
@@ -297,11 +277,11 @@ export const CustomSectorBuilder: React.FC<CustomSectorBuilderProps> = ({
             </div>
           </div>
 
-          {/* Ready-to-Plow Custom Sectors */}
+          {/* Ready-to-Drive Custom Districts */}
           <div className="flex flex-1 flex-col rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/75">
             <div className="flex items-center justify-between gap-2">
               <span className="font-display text-sm font-bold text-slate-900 dark:text-slate-100">
-                Built Custom Sectors
+                Built Custom Districts
               </span>
               <span className="font-mono-num text-[11px] text-slate-500 dark:text-slate-400">
                 {builtStages.length} ready
@@ -311,9 +291,9 @@ export const CustomSectorBuilder: React.FC<CustomSectorBuilderProps> = ({
             <div className="cozy-scrollbar mt-2.5 max-h-64 flex-1 space-y-2 overflow-y-scroll pr-1">
               {builtStages.length === 0 ? (
                 <div className="rounded-lg border border-dashed border-slate-300 p-4 text-xs leading-relaxed text-slate-500 dark:border-slate-800">
-                  Configure your layout, storm depth, and clear goal, then click{' '}
-                  <strong>Build Sector</strong> or pick a starter template to launch straight into 3D
-                  plowing.
+                  Configure your streets, sky lighting, and fare count, then click{' '}
+                  <strong>Build District</strong> or pick a starter template to launch straight into
+                  3D metro bus dispatch.
                 </div>
               ) : (
                 builtStages.map((st) => (
@@ -326,7 +306,7 @@ export const CustomSectorBuilder: React.FC<CustomSectorBuilderProps> = ({
                         {st.name}
                       </div>
                       <div className="truncate text-[11px] text-slate-500 dark:text-slate-400">
-                        {st.subtitle} · Goal {st.targetClearPct}% · {formatCountdownMmSs(st.timeLimitSec)}
+                        {st.subtitle} · {st.requiredFares} Fares · {formatCountdownMmSs(st.timeLimitSec)}
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">
@@ -335,17 +315,17 @@ export const CustomSectorBuilder: React.FC<CustomSectorBuilderProps> = ({
                         onClick={() => handleRemoveStage(st.id)}
                         className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-500 hover:border-rose-400 hover:text-rose-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
                         aria-label={`Delete ${st.name}`}
-                        title="Remove custom sector"
+                        title="Remove custom district"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                       <button
                         type="button"
                         onClick={() => onLaunchCustomStage(st)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-amber-400 to-amber-500 px-3 py-1.5 text-xs font-bold whitespace-nowrap text-slate-950 hover:brightness-105"
+                        className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-amber-400 to-amber-500 px-3 py-1.5 text-xs font-bold whitespace-nowrap shrink-0 text-slate-950 hover:brightness-105"
                       >
                         <Play className="h-3 w-3 fill-current" />
-                        <span>Plow</span>
+                        <span>Drive</span>
                       </button>
                     </div>
                   </div>

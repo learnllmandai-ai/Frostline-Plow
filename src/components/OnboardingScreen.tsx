@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  Snowflake,
+  Bus,
   Sparkles,
   Wrench,
   UserCheck,
@@ -59,9 +59,10 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
             <div className="flex items-center gap-4">
               <svg viewBox="0 0 64 64" className="h-14 w-14 shrink-0" aria-hidden="true">
                 <defs>
-                  <linearGradient id="onboardLogoBg" x1="0" y1="0" x2="1" y2="1">
+                  <linearGradient id="viceOnboardBg" x1="0" y1="0" x2="1" y2="1">
                     <stop offset="0%" stopColor="#0f172a" />
-                    <stop offset="100%" stopColor="#115e59" />
+                    <stop offset="55%" stopColor="#3b0764" />
+                    <stop offset="100%" stopColor="#0f766e" />
                   </linearGradient>
                 </defs>
                 <rect
@@ -70,75 +71,73 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
                   width="56"
                   height="56"
                   rx="14"
-                  fill="url(#onboardLogoBg)"
-                  stroke="#2dd4bf"
+                  fill="url(#viceOnboardBg)"
+                  stroke="#f472b6"
                   strokeWidth="2.5"
                 />
-                <polygon points="44,14 53,28 35,28" fill="#2dd4bf" opacity="0.9" />
-                <polygon points="44,21 55,36 33,36" fill="#38bdf8" opacity="0.9" />
+                <circle cx="32" cy="25" r="12" fill="#f59e0b" opacity="0.92" />
+                <rect x="25" y="27" width="14" height="5" rx="2" fill="#fef08a" stroke="#f59e0b" strokeWidth="1" />
                 <path
-                  d="M12 36 L28 28 L42 36 L38 46 L28 41 L16 46 Z"
-                  fill="#f59e0b"
+                  d="M12 41 L18 33 L46 33 L52 41 L52 49 L12 49 Z"
+                  fill="#fbbf24"
                   stroke="#fef3c7"
                   strokeWidth="1.5"
                   strokeLinejoin="round"
                 />
-                <path
-                  d="M12 50 Q28 45 48 50"
-                  fill="none"
-                  stroke="#e0f2fe"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                />
+                <rect x="19" y="42" width="5" height="3" fill="#0f172a" />
+                <rect x="29" y="42" width="5" height="3" fill="#0f172a" />
+                <rect x="39" y="42" width="5" height="3" fill="#0f172a" />
+                <circle cx="16" cy="44" r="2.2" fill="#38bdf8" />
+                <circle cx="48" cy="44" r="2.2" fill="#38bdf8" />
               </svg>
               <div>
-                <div className="bg-gradient-to-r from-teal-600 via-cyan-600 to-amber-600 bg-clip-text text-xs font-bold tracking-widest text-transparent uppercase dark:from-teal-300 dark:via-cyan-300 dark:to-amber-300">
-                  Driver Shift Check-In
+                <div className="bg-gradient-to-r from-pink-500 via-amber-500 to-cyan-500 bg-clip-text text-xs font-bold tracking-widest text-transparent uppercase dark:from-pink-400 dark:via-amber-300 dark:to-cyan-300">
+                  Coastal Neon Metro Bus &amp; Synthwave FM
                 </div>
                 <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-slate-50 md:text-3xl">
-                  Welcome to Frostline Plow
+                  Welcome to Vice Cab
                 </h1>
               </div>
             </div>
 
-            <div className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-300 bg-cyan-50 px-3 py-1.5 text-xs font-semibold text-cyan-800 dark:border-cyan-500/35 dark:bg-slate-800/90 dark:text-cyan-200">
-              <Snowflake className="h-3.5 w-3.5 text-teal-600 dark:text-teal-300" />
-              <span>25-Level Aurora Expedition</span>
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-800 dark:text-cyan-200">
+              <Bus className="h-4 w-4 text-amber-500 dark:text-amber-400" />
+              <span>25-District Mega Metropolis</span>
             </div>
           </div>
 
-          {/* 3-Step Cozy Briefing */}
+          {/* 3-Step Briefing */}
           <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="rounded-xl border border-teal-200 bg-teal-50/70 p-3.5 dark:border-teal-500/30 dark:bg-slate-950/70">
               <div className="flex items-center gap-2 text-xs font-bold text-teal-700 dark:text-teal-300">
                 <UserCheck className="h-4 w-4" />
-                <span>1. Fresh Check-In</span>
+                <span>1. Board Bus Riders</span>
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
-                Every launch starts clean &amp; signed out. Sign in with Google for your badge or
-                drive straight in as a guest.
+                Pull your transit bus alongside glowing bus stops and press <strong>E</strong> or
+                honk (<strong>H</strong>) to open the doors and cue live FM DJ shoutouts.
               </p>
             </div>
 
             <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 dark:border-amber-500/30 dark:bg-slate-950/70">
               <div className="flex items-center gap-2 text-xs font-bold text-amber-700 dark:text-amber-300">
                 <Wrench className="h-4 w-4" />
-                <span>2. 25 Levels &amp; Crates</span>
+                <span>2. Cruise &amp; Tune FM</span>
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
-                Reach each road-clearing goal across 25 escalating levels to unlock Mystery Crates
-                with bucks, upgrades, and truck paints.
+                Follow the 3D neon arrow across skyscraper avenues, toggle lo-fi synthwave tracks (
+                <strong>R</strong>), and upgrade your bus in Otto&apos;s shop.
               </p>
             </div>
 
             <div className="rounded-xl border border-cyan-200 bg-cyan-50/70 p-3.5 dark:border-cyan-500/30 dark:bg-slate-950/70">
               <div className="flex items-center gap-2 text-xs font-bold text-cyan-700 dark:text-cyan-300">
                 <Sparkles className="h-4 w-4" />
-                <span>3. Level 25 Finale</span>
+                <span>3. 25 Districts &amp; Finale</span>
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
-                Conquer Level 25 beneath the Northern Lights and share your review on the built-in
-                Creator Feedback Form.
+                Unlock custom clearcoat liveries, Mystery Crates, and Global Top 10 boards across 25
+                sprawling coastal metropolis districts.
               </p>
             </div>
           </div>
@@ -149,9 +148,9 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-teal-600 dark:text-teal-300" />
               <div className="text-xs leading-relaxed text-slate-700 dark:text-slate-200">
                 <strong className="text-teal-700 dark:text-teal-300">Per-User Progress &amp; Guest Rules:</strong>{' '}
-                Sign in with Google to save your separate Level 1–25 campaign progress, Snow Bucks,
-                and garage gear to your account. Guest Mode runs are session-only and restart from
-                0/25 each visit or after Level 25.
+                Sign in with Google to save your separate Level 1–25 campaign progress, Vice Cash,
+                and bus upgrades to your account. Guest Mode runs are session-only and restart from
+                0/25 on exit or after Level 25.
               </div>
             </div>
           </div>
@@ -181,7 +180,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
                   </div>
                 )}
                 <div>
-                  <div className="text-[11px] font-bold tracking-wider text-teal-700 uppercase dark:text-teal-300">
+                  <div className="text-xs font-semibold text-teal-700 dark:text-teal-300">
                     Google Credentials Verified
                   </div>
                   <div className="font-display text-base font-bold text-slate-900 dark:text-slate-50">
@@ -197,7 +196,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => void onSignOut()}
-                  className="rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-semibold whitespace-nowrap text-slate-700 hover:border-rose-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:text-white"
+                  className="rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-semibold whitespace-nowrap shrink-0 text-slate-700 hover:border-rose-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:text-white"
                 >
                   Sign Out
                 </button>
@@ -205,7 +204,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
                   type="button"
                   disabled={progressLoading}
                   onClick={onEnterVillage}
-                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-5 py-2.5 font-display text-sm font-bold whitespace-nowrap text-slate-950 shadow-lg hover:brightness-105 disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-5 py-2.5 font-display text-sm font-bold whitespace-nowrap shrink-0 text-slate-950 shadow-lg hover:brightness-105 disabled:opacity-60"
                 >
                   {progressLoading ? (
                     <>
@@ -214,7 +213,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
                     </>
                   ) : (
                     <>
-                      <span>Enter Village</span>
+                      <span>Enter Dispatch</span>
                       <ArrowRight className="h-4 w-4" />
                     </>
                   )}
@@ -223,12 +222,11 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
             </div>
           ) : (
             <div className="mt-6 flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center">
-              {/* Official Google Sign-In Button Styling */}
               <button
                 type="button"
                 disabled={loading}
                 onClick={() => void handleSignInClick()}
-                className="inline-flex flex-1 items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold whitespace-nowrap text-slate-800 shadow-lg transition-colors hover:bg-slate-100 disabled:opacity-60"
+                className="inline-flex flex-1 items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold whitespace-nowrap shrink-0 text-slate-800 shadow-lg transition-colors hover:bg-slate-100 disabled:opacity-60"
               >
                 {loading ? (
                   <Loader2 className="h-5 w-5 animate-spin text-slate-700" />
@@ -259,7 +257,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
                 type="button"
                 disabled={loading}
                 onClick={onContinueAsGuest}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-teal-400 to-cyan-400 px-5 py-3 text-sm font-bold whitespace-nowrap text-slate-950 shadow-lg transition-transform hover:brightness-105 disabled:opacity-60"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-teal-400 to-cyan-400 px-5 py-3 text-sm font-bold whitespace-nowrap shrink-0 text-slate-950 shadow-lg transition-transform hover:brightness-105 disabled:opacity-60"
               >
                 <span>Continue as Guest</span>
                 <ArrowRight className="h-4 w-4" />
@@ -269,11 +267,13 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
 
           {/* Instructions Bar */}
           <div className="mt-5 rounded-full border border-cyan-300/70 bg-slate-50 px-6 py-3 text-center text-xs font-medium text-slate-700 dark:border-slate-800 dark:bg-slate-950/80 dark:text-slate-300">
-            Use <span className="font-bold text-amber-600 dark:text-amber-300">WASD / Arrow Keys</span> to drive ·{' '}
-            <span className="font-bold text-teal-700 dark:text-teal-300">Space</span> to drift ·{' '}
-            <span className="font-bold text-cyan-700 dark:text-cyan-300">Shift</span> turbo ·{' '}
+            <span className="font-bold text-amber-600 dark:text-amber-300">WASD / Arrows</span> drive ·{' '}
+            <span className="font-bold text-emerald-600 dark:text-emerald-300">E</span> board ·{' '}
+            <span className="font-bold text-teal-700 dark:text-teal-300">H</span> horn ·{' '}
+            <span className="font-bold text-pink-600 dark:text-pink-300">R</span> radio ·{' '}
+            <span className="font-bold text-teal-700 dark:text-teal-300">Space</span> drift ·{' '}
+            <span className="font-bold text-cyan-700 dark:text-cyan-300">Shift</span> nitro ·{' '}
             <span className="font-bold text-amber-600 dark:text-amber-300">T</span> sky ·{' '}
-            <span className="font-bold text-teal-700 dark:text-teal-300">M</span> mute ·{' '}
             <span className="font-bold text-cyan-700 dark:text-cyan-300">Esc</span> pause
           </div>
         </div>
