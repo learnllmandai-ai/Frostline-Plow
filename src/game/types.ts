@@ -265,7 +265,7 @@ export interface ActiveTripHud {
 export interface MiniMapBeacon {
   x: number;
   z: number;
-  kind: 'pickup' | 'dropoff' | 'police';
+  kind: 'pickup' | 'dropoff' | 'police' | 'station';
   label: string;
 }
 
@@ -306,6 +306,8 @@ export interface HudSnapshot {
   activeTrip: ActiveTripHud | null;
   policeCallRemainingSec: number | null;
   policeChaseActive: boolean;
+  policeChaseRemainingSec: number | null;
+  policeStandingDown: boolean;
   policeDistanceMeters: number | null;
   miniMap: MiniMapState;
   cameraView: CameraViewMode;

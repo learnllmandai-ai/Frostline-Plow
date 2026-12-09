@@ -74,6 +74,8 @@ const INITIAL_HUD: HudSnapshot = {
   activeTrip: null,
   policeCallRemainingSec: null,
   policeChaseActive: false,
+  policeChaseRemainingSec: null,
+  policeStandingDown: false,
   policeDistanceMeters: null,
   miniMap: {
     playerX: STAGES[0].spawn.x,

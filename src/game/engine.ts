@@ -213,10 +213,14 @@ export class FrostlineEngine {
   private beaconAngle = 0;
 
   // Police Pursuit State
+  private readonly policeMaxChaseSec = 60;
   private policeCallPending = false;
   private policeCallDelaySec = 0;
   private policeChaseActive = false;
+  private policeReturningToStation = false;
+  private policeReturnTimer = 0;
   private policeElapsedChaseSec = 0;
+  private policeStationPos = { x: 64, z: 64, entranceX: 64, entranceZ: 56 };
   private policeX = 0;
   private policeZ = 0;
   private policeHeading = 0;
@@ -873,12 +877,15 @@ export class FrostlineEngine {
     this.suspHopVel = 0;
     this.lastSpeedBreakerId = '';
     this.lastSpeedBreakerTime = -10;
+    this.policeStationPos = { ...this.villageProps.policeStation };
     this.policeCallPending = false;
     this.policeCallDelaySec = 0;
     this.policeChaseActive = false;
+    this.policeReturningToStation = false;
+    this.policeReturnTimer = 0;
     this.policeElapsedChaseSec = 0;
-    this.policeX = 0;
-    this.policeZ = 0;
+    this.policeX = this.policeStationPos.entranceX;
+    this.policeZ = this.policeStationPos.entranceZ;
     this.policeHeading = 0;
     this.policeSpeed = 0;
     this.policeGraceTimer = 0;
@@ -1850,6 +1857,19 @@ export class FrostlineEngine {
       return;
     }
 
+    // If cruiser was mid-return to station, resume pursuit smoothly from its current location
+    if (this.policeReturningToStation && this.policeCarRig.root.visible) {
+      this.policeReturningToStation = false;
+      this.policeReturnTimer = 0;
+      this.policeElapsedChaseSec = 0;
+      this.policeGraceTimer = 1.2;
+      this.policeChaseActive = true;
+      return;
+    }
+
+    this.policeReturningToStation = false;
+    this.policeReturnTimer = 0;
+
     const colliders = this.villageProps?.colliders ?? [];
     const isSpotClear = (cx: number, cz: number): boolean => {
       if (Math.abs(cx) > 98 || Math.abs(cz) > 98) return false;
@@ -1859,39 +1879,45 @@ export class FrostlineEngine {
       return true;
     };
 
-    // Pick a road or avenue point 40..62m away so cruiser rolls in gradually from down the avenue
-    let spawnX = Math.max(-96, Math.min(96, this.truckX + Math.sin(this.heading) * 44));
-    let spawnZ = Math.max(-96, Math.min(96, this.truckZ + Math.cos(this.heading) * 44));
-    let found = false;
-
-    const candidates: { x: number; z: number; dist: number }[] = [];
-    for (const r of this.currentStage.roads) {
-      if (r.isDriveway) continue;
-      for (const t of [0.25, 0.5, 0.75]) {
-        const rx = r.x1 + (r.x2 - r.x1) * t;
-        const rz = r.z1 + (r.z2 - r.z1) * t;
-        const d = Math.hypot(rx - this.truckX, rz - this.truckZ);
-        if (d >= 40 && d <= 64 && isSpotClear(rx, rz)) {
-          candidates.push({ x: rx, z: rz, dist: d });
-        }
-      }
-    }
-    if (candidates.length > 0) {
-      candidates.sort((a, b) => Math.abs(a.dist - 48) - Math.abs(b.dist - 48));
-      spawnX = candidates[0].x;
-      spawnZ = candidates[0].z;
-      found = true;
-    }
+    // Roll out of Vice PD station entrance if reasonably far from bus; otherwise spawn along a distant avenue
+    let spawnX = this.policeStationPos.entranceX;
+    let spawnZ = this.policeStationPos.entranceZ;
+    const stationDist = Math.hypot(spawnX - this.truckX, spawnZ - this.truckZ);
+    let found = stationDist >= 30 && isSpotClear(spawnX, spawnZ);
 
     if (!found) {
-      for (let a = 0; a < 12; a++) {
-        const ang = this.heading + (a * Math.PI * 2) / 12;
-        const tx = this.truckX + Math.sin(ang) * 44;
-        const tz = this.truckZ + Math.cos(ang) * 44;
-        if (isSpotClear(tx, tz)) {
-          spawnX = tx;
-          spawnZ = tz;
-          break;
+      spawnX = Math.max(-96, Math.min(96, this.truckX + Math.sin(this.heading) * 44));
+      spawnZ = Math.max(-96, Math.min(96, this.truckZ + Math.cos(this.heading) * 44));
+
+      const candidates: { x: number; z: number; dist: number }[] = [];
+      for (const r of this.currentStage.roads) {
+        if (r.isDriveway) continue;
+        for (const t of [0.25, 0.5, 0.75]) {
+          const rx = r.x1 + (r.x2 - r.x1) * t;
+          const rz = r.z1 + (r.z2 - r.z1) * t;
+          const d = Math.hypot(rx - this.truckX, rz - this.truckZ);
+          if (d >= 40 && d <= 64 && isSpotClear(rx, rz)) {
+            candidates.push({ x: rx, z: rz, dist: d });
+          }
+        }
+      }
+      if (candidates.length > 0) {
+        candidates.sort((a, b) => Math.abs(a.dist - 48) - Math.abs(b.dist - 48));
+        spawnX = candidates[0].x;
+        spawnZ = candidates[0].z;
+        found = true;
+      }
+
+      if (!found) {
+        for (let a = 0; a < 12; a++) {
+          const ang = this.heading + (a * Math.PI * 2) / 12;
+          const tx = this.truckX + Math.sin(ang) * 44;
+          const tz = this.truckZ + Math.cos(ang) * 44;
+          if (isSpotClear(tx, tz)) {
+            spawnX = tx;
+            spawnZ = tz;
+            break;
+          }
         }
       }
     }
@@ -1909,39 +1935,16 @@ export class FrostlineEngine {
     this.policeCarRig.root.visible = true;
   }
 
-  private stepPoliceChase(dt: number): void {
-    if (this.policeCallPending && !this.policeChaseActive && !this.stageFinished) {
-      this.policeCallDelaySec = Math.max(0, this.policeCallDelaySec - dt);
-      if (this.policeCallDelaySec <= 0) {
-        this.policeCallPending = false;
-        this.startPoliceChase();
-        this.addCallout(
-          this.truckX,
-          3.4,
-          this.truckZ,
-          '911 DISPATCHED · POLICE INBOUND!',
-          '#f43f5e',
-          'Vice PD cruiser approaching slowly — stay clear!',
-        );
-      }
-    }
-
-    if (!this.policeChaseActive || !this.policeCarRig || this.stageFinished) {
-      this.audio.updatePoliceSiren(false, 999, this.totalTimeSec);
-      return;
-    }
-
-    this.policeElapsedChaseSec += dt;
-    if (this.policeGraceTimer > 0) {
-      this.policeGraceTimer = Math.max(0, this.policeGraceTimer - dt);
-    }
-
+  private steerPoliceToward(
+    goalX: number,
+    goalZ: number,
+    targetSpeed: number,
+    accelRate: number,
+    dt: number,
+  ): void {
     const colliders = this.villageProps?.colliders ?? [];
-    const targetX = this.truckX + this.vx * 0.28;
-    const targetZ = this.truckZ + this.vz * 0.28;
-    const desiredBaseHeading = Math.atan2(-(targetX - this.policeX), -(targetZ - this.policeZ));
+    const desiredBaseHeading = Math.atan2(-(goalX - this.policeX), -(goalZ - this.policeZ));
 
-    // Simple multi-whisker obstacle avoidance so cruiser steers smoothly around skyscrapers & lamps
     const isSensorClear = (testHeading: number, distLook: number): boolean => {
       const sx = this.policeX - Math.sin(testHeading) * distLook;
       const sz = this.policeZ - Math.cos(testHeading) * distLook;
@@ -1970,14 +1973,8 @@ export class FrostlineEngine {
     );
     this.policeHeading += THREE.MathUtils.clamp(angleDiff, -3.4 * dt, 3.4 * dt);
 
-    const distToBus = Math.hypot(this.truckX - this.policeX, this.truckZ - this.policeZ);
-    // Slow initial dispatch that gradually builds pace over ~12 seconds
-    const chaseRamp = Math.min(1, this.policeElapsedChaseSec / 12.0);
-    const baseCruise = THREE.MathUtils.lerp(12.5, 27.5, chaseRamp);
-    const surgeCruise = THREE.MathUtils.lerp(16.0, 32.5, chaseRamp);
-    const targetSpeed =
-      distToBus > 55 ? surgeCruise : Math.abs(angleDiff) > 0.9 ? baseCruise * 0.72 : baseCruise;
-    this.policeSpeed = THREE.MathUtils.damp(this.policeSpeed, targetSpeed, 1.15, dt);
+    const turnAdjusted = Math.abs(angleDiff) > 0.9 ? targetSpeed * 0.72 : targetSpeed;
+    this.policeSpeed = THREE.MathUtils.damp(this.policeSpeed, turnAdjusted, accelRate, dt);
 
     const pFwdX = -Math.sin(this.policeHeading);
     const pFwdZ = -Math.cos(this.policeHeading);
@@ -1999,10 +1996,97 @@ export class FrostlineEngine {
         this.policeZ += (dz / d) * (minD - d);
       }
     }
+  }
+
+  private stepPoliceChase(dt: number): void {
+    if (this.policeCallPending && !this.policeChaseActive && !this.stageFinished) {
+      this.policeCallDelaySec = Math.max(0, this.policeCallDelaySec - dt);
+      if (this.policeCallDelaySec <= 0) {
+        this.policeCallPending = false;
+        this.startPoliceChase();
+        this.addCallout(
+          this.truckX,
+          3.4,
+          this.truckZ,
+          '911 DISPATCHED · POLICE INBOUND!',
+          '#f43f5e',
+          'Vice PD cruiser approaching slowly — evade for 60s!',
+        );
+      }
+    }
+
+    if (this.stageFinished || !this.policeCarRig) {
+      this.audio.updatePoliceSiren(false, 999, this.totalTimeSec);
+      return;
+    }
+
+    // Returning peacefully to Vice PD station after 1-minute timeout (never bothers or busts bus)
+    if (!this.policeChaseActive && this.policeReturningToStation) {
+      this.audio.updatePoliceSiren(false, 999, this.totalTimeSec);
+      this.policeReturnTimer += dt;
+      const destX = this.policeStationPos.entranceX;
+      const destZ = this.policeStationPos.entranceZ;
+      this.steerPoliceToward(destX, destZ, 16.5, 1.8, dt);
+
+      this.policeCarRig.root.position.set(this.policeX, 0.02, this.policeZ);
+      this.policeCarRig.root.rotation.y = this.policeHeading;
+      this.policeCarRig.updateVisuals(this.policeSpeed * dt * 2.4, this.totalTimeSec, false);
+
+      const distToStation = Math.hypot(destX - this.policeX, destZ - this.policeZ);
+      if (distToStation < 4.5 || this.policeReturnTimer >= 24) {
+        this.policeReturningToStation = false;
+        this.policeReturnTimer = 0;
+        this.policeCarRig.root.visible = false;
+      }
+      return;
+    }
+
+    if (!this.policeChaseActive) {
+      this.audio.updatePoliceSiren(false, 999, this.totalTimeSec);
+      return;
+    }
+
+    this.policeElapsedChaseSec += dt;
+
+    // After 1 minute without catching the driver, cops call off pursuit & head back to their station
+    if (this.policeElapsedChaseSec >= this.policeMaxChaseSec) {
+      this.policeChaseActive = false;
+      this.policeReturningToStation = true;
+      this.policeReturnTimer = 0;
+      this.audio.updatePoliceSiren(false, 999, this.totalTimeSec);
+      this.policeCarRig.updateVisuals(0, this.totalTimeSec, false);
+      this.addCallout(
+        this.truckX,
+        3.5,
+        this.truckZ,
+        '1 MIN EVADED · COPS STANDING DOWN!',
+        '#34d399',
+        'Vice PD returning to police station — you are clear!',
+      );
+      return;
+    }
+
+    if (this.policeGraceTimer > 0) {
+      this.policeGraceTimer = Math.max(0, this.policeGraceTimer - dt);
+    }
+
+    const targetX = this.truckX + this.vx * 0.28;
+    const targetZ = this.truckZ + this.vz * 0.28;
+    const distToBus = Math.hypot(this.truckX - this.policeX, this.truckZ - this.policeZ);
+    // Slow initial dispatch that gradually builds pace over ~12 seconds
+    const chaseRamp = Math.min(1, this.policeElapsedChaseSec / 12.0);
+    const baseCruise = THREE.MathUtils.lerp(12.5, 27.5, chaseRamp);
+    const surgeCruise = THREE.MathUtils.lerp(16.0, 32.5, chaseRamp);
+    const desiredSpeed = distToBus > 55 ? surgeCruise : baseCruise;
+
+    this.steerPoliceToward(targetX, targetZ, desiredSpeed, 1.15, dt);
+
+    const pFwdX = -Math.sin(this.policeHeading);
+    const pFwdZ = -Math.cos(this.policeHeading);
 
     this.policeCarRig.root.position.set(this.policeX, 0.02, this.policeZ);
     this.policeCarRig.root.rotation.y = this.policeHeading;
-    this.policeCarRig.updateVisuals(this.policeSpeed * dt * 2.4, this.totalTimeSec);
+    this.policeCarRig.updateVisuals(this.policeSpeed * dt * 2.4, this.totalTimeSec, true);
     this.audio.updatePoliceSiren(true, distToBus, this.totalTimeSec);
 
     // Physical Touch -> Apprehended!
@@ -2062,6 +2146,8 @@ export class FrostlineEngine {
     this.policeCallPending = false;
     this.policeCallDelaySec = 0;
     this.policeChaseActive = false;
+    this.policeReturningToStation = false;
+    this.policeReturnTimer = 0;
     this.policeElapsedChaseSec = 0;
     if (this.policeCarRig) {
       this.policeCarRig.root.visible = false;
@@ -2487,6 +2573,12 @@ export class FrostlineEngine {
         });
       }
     }
+    beacons.push({
+      x: this.policeStationPos.x,
+      z: this.policeStationPos.z,
+      kind: 'station',
+      label: 'Vice PD Station',
+    });
     if (this.policeChaseActive) {
       beacons.push({
         x: this.policeX,
@@ -2534,6 +2626,10 @@ export class FrostlineEngine {
           ? Math.max(1, Math.ceil(this.policeCallDelaySec))
           : null,
       policeChaseActive: this.policeChaseActive,
+      policeChaseRemainingSec: this.policeChaseActive
+        ? Math.max(0, Math.ceil(this.policeMaxChaseSec - this.policeElapsedChaseSec))
+        : null,
+      policeStandingDown: this.policeReturningToStation && !this.policeChaseActive,
       policeDistanceMeters: this.policeChaseActive
         ? Math.max(0, Math.round(Math.hypot(this.truckX - this.policeX, this.truckZ - this.policeZ) * 2.8))
         : null,

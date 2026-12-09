@@ -22,6 +22,7 @@ import {
   Mic,
   Siren,
   PhoneCall,
+  Shield,
 } from 'lucide-react';
 import {
   CAMERA_VIEWS,
@@ -245,14 +246,33 @@ export const GameHud: React.FC<GameHudProps> = ({
                   <Siren className="h-4 w-4 shrink-0 text-sky-400" />
                   <span>Police Pursuit!</span>
                 </div>
-                {hud.policeDistanceMeters !== null && (
-                  <span className="shrink-0 font-mono-num text-xs font-bold text-amber-300">
-                    {hud.policeDistanceMeters}m away
-                  </span>
-                )}
+                <div className="flex shrink-0 items-center gap-2 font-mono-num text-xs font-bold">
+                  {hud.policeChaseRemainingSec !== null && (
+                    <span className="text-cyan-300">{hud.policeChaseRemainingSec}s left</span>
+                  )}
+                  {hud.policeDistanceMeters !== null && (
+                    <>
+                      <span className="text-slate-500" aria-hidden="true">·</span>
+                      <span className="text-amber-300">{hud.policeDistanceMeters}m</span>
+                    </>
+                  )}
+                </div>
               </div>
               <div className="mt-1 text-[11px] text-slate-200">
-                Don&apos;t let the cruiser touch your bus—finish all fares to clear the district!
+                Evade for 1 min or finish fares — if not caught, cops return to their station!
+              </div>
+            </div>
+          )}
+
+          {/* Police Standing Down / Returning to Station Banner */}
+          {hud.policeStandingDown && !hud.policeChaseActive && (
+            <div className="max-w-[310px] rounded-xl border border-emerald-400/75 bg-slate-950/92 px-3.5 py-2.5 text-slate-50 shadow-xl">
+              <div className="flex items-center gap-2 text-xs font-bold tracking-wide text-emerald-300 uppercase">
+                <Shield className="h-4 w-4 shrink-0 text-sky-400" />
+                <span>Cops Returning to Station</span>
+              </div>
+              <div className="mt-1 text-[11px] text-slate-200">
+                1 minute survived — Vice PD is heading back and won&apos;t bother you.
               </div>
             </div>
           )}
@@ -455,11 +475,27 @@ export const GameHud: React.FC<GameHudProps> = ({
                   );
                 })}
 
-                {/* Pickup, Drop-off & Police Beacons (clamped at radar edge if cross-city) */}
+                {/* Pickup, Drop-off, Station & Police Beacons (clamped at radar edge if cross-city) */}
                 {beacons.map((b, i) => {
                   const [bx, by] = toRadar(b.x, b.z);
                   const clampedX = Math.max(-24, Math.min(24, bx));
                   const clampedY = Math.max(-24, Math.min(24, by));
+                  if (b.kind === 'station') {
+                    return (
+                      <g key={`station-${i}`} transform={`translate(${clampedX.toFixed(1)}, ${clampedY.toFixed(1)})`}>
+                        <rect
+                          x="-2.4"
+                          y="-2.4"
+                          width="4.8"
+                          height="4.8"
+                          rx="1.0"
+                          fill="#1d4ed8"
+                          stroke="#bae6fd"
+                          strokeWidth="0.9"
+                        />
+                      </g>
+                    );
+                  }
                   if (b.kind === 'police') {
                     return (
                       <g key={`police-${i}`} transform={`translate(${clampedX.toFixed(1)}, ${clampedY.toFixed(1)})`}>
@@ -502,10 +538,12 @@ export const GameHud: React.FC<GameHudProps> = ({
               <span className="text-emerald-400">Stop</span>
               <span className="text-slate-500" aria-hidden="true">·</span>
               <span className="text-pink-400">Drop</span>
+              <span className="text-slate-500" aria-hidden="true">·</span>
+              <span className="text-sky-400">PD</span>
               {hud.policeChaseActive && (
                 <>
                   <span className="text-slate-500" aria-hidden="true">·</span>
-                  <span className="text-rose-400">Police</span>
+                  <span className="text-rose-400">Cop</span>
                 </>
               )}
             </div>

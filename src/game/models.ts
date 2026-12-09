@@ -1232,6 +1232,7 @@ export interface VillagePropsBundle {
   lampLights: THREE.PointLight[];
   colliders: { x: number; z: number; radius: number }[];
   chimneyAnchors: THREE.Vector3[];
+  policeStation: { x: number; z: number; entranceX: number; entranceZ: number };
   dispose: () => void;
 }
 
@@ -1469,6 +1470,126 @@ export function buildAlpineVillageProps(
     }
     return true;
   };
+
+  // 1b. Vice PD Police Station Precinct Landmark (placed on clear roadside lot before skyline towers)
+  let policeStation = { x: 64, z: 64, entranceX: 64, entranceZ: 56 };
+  let stationRotY = Math.PI;
+  let stationFound = false;
+
+  for (let rIdx = 0; rIdx < roads.length && !stationFound; rIdx++) {
+    const r = roads[rIdx];
+    const segLen = Math.hypot(r.x2 - r.x1, r.z2 - r.z1);
+    if (segLen < 28) continue;
+    const dirX = (r.x2 - r.x1) / segLen;
+    const dirZ = (r.z2 - r.z1) / segLen;
+    const perpX = -dirZ;
+    const perpZ = dirX;
+    for (const t of [0.32, 0.68, 0.5]) {
+      for (const side of [1, -1]) {
+        const roadEdge = r.width * 0.5;
+        const bx = r.x1 + (r.x2 - r.x1) * t + perpX * side * (roadEdge + 7.2);
+        const bz = r.z1 + (r.z2 - r.z1) * t + perpZ * side * (roadEdge + 7.2);
+        if (Math.abs(bx) > 96 || Math.abs(bz) > 96) continue;
+        if (isClearSpot(bx, bz, 5.8)) {
+          const ex = r.x1 + (r.x2 - r.x1) * t + perpX * side * (roadEdge + 1.4);
+          const ez = r.z1 + (r.z2 - r.z1) * t + perpZ * side * (roadEdge + 1.4);
+          policeStation = { x: bx, z: bz, entranceX: ex, entranceZ: ez };
+          stationRotY = Math.atan2(ex - bx, ez - bz);
+          stationFound = true;
+          break;
+        }
+      }
+      if (stationFound) break;
+    }
+  }
+
+  {
+    const stationGroup = new THREE.Group();
+    stationGroup.position.set(policeStation.x, 0, policeStation.z);
+    stationGroup.rotation.y = stationRotY;
+
+    const pdStoneMat = track(
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.72, metalness: 0.08 }),
+    );
+    const pdNavyMat = track(
+      new THREE.MeshStandardMaterial({ color: 0x0f274a, roughness: 0.48, metalness: 0.25 }),
+    );
+    const pdBlueSignMat = track(
+      new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x0284c7,
+        emissiveIntensity: 1.5,
+        roughness: 0.18,
+      }),
+    );
+    lampGlassMaterials.push(pdBlueSignMat);
+
+    const pdBeaconMat = track(
+      new THREE.MeshStandardMaterial({
+        color: 0x60a5fa,
+        emissive: 0x2563eb,
+        emissiveIntensity: 1.9,
+        roughness: 0.12,
+      }),
+    );
+    lampGlassMaterials.push(pdBeaconMat);
+
+    const apron = new THREE.Mesh(track(new THREE.BoxGeometry(8.2, 0.16, 9.6)), plinthMat);
+    apron.position.set(0, 0.08, 1.4);
+    apron.receiveShadow = enableShadows;
+
+    const mainHall = new THREE.Mesh(track(new THREE.BoxGeometry(7.2, 4.1, 5.2)), pdStoneMat);
+    mainHall.position.set(0, 2.15, -0.5);
+    mainHall.castShadow = enableShadows;
+    mainHall.receiveShadow = enableShadows;
+
+    const upperParapet = new THREE.Mesh(track(new THREE.BoxGeometry(7.5, 0.7, 5.5)), pdNavyMat);
+    upperParapet.position.set(0, 4.5, -0.5);
+    upperParapet.castShadow = enableShadows;
+
+    const roofNeonBand = new THREE.Mesh(track(new THREE.BoxGeometry(7.62, 0.22, 5.62)), pdBlueSignMat);
+    roofNeonBand.position.set(0, 4.18, -0.5);
+
+    const garageBay = new THREE.Mesh(track(new THREE.BoxGeometry(3.4, 2.35, 0.35)), darkFrameMat);
+    garageBay.position.set(0, 1.32, 2.02);
+
+    const canopy = new THREE.Mesh(track(new THREE.BoxGeometry(4.4, 0.24, 1.85)), pdNavyMat);
+    canopy.position.set(0, 2.75, 2.85);
+    const canopyStripe = new THREE.Mesh(track(new THREE.BoxGeometry(4.48, 0.1, 1.92)), pdBlueSignMat);
+    canopyStripe.position.set(0, 2.88, 2.85);
+
+    const signTower = new THREE.Mesh(track(new THREE.BoxGeometry(3.2, 0.9, 0.35)), pdNavyMat);
+    signTower.position.set(0, 5.25, 1.9);
+    const signFace = new THREE.Mesh(track(new THREE.BoxGeometry(2.85, 0.52, 0.42)), pdBlueSignMat);
+    signFace.position.set(0, 5.25, 1.92);
+
+    const roofBeacon = new THREE.Mesh(track(new THREE.CylinderGeometry(0.32, 0.42, 0.45, 12)), pdBeaconMat);
+    roofBeacon.position.set(0, 5.15, -0.5);
+
+    stationGroup.add(
+      apron,
+      mainHall,
+      upperParapet,
+      roofNeonBand,
+      garageBay,
+      canopy,
+      canopyStripe,
+      signTower,
+      signFace,
+      roofBeacon,
+    );
+
+    for (const sx of [-2.4, 2.4]) {
+      const win = new THREE.Mesh(track(new THREE.BoxGeometry(1.4, 1.4, 0.18)), storefrontWindowMat);
+      win.position.set(sx, 2.4, 2.08);
+      const bollard = new THREE.Mesh(track(new THREE.CylinderGeometry(0.14, 0.16, 0.9, 8)), pdBlueSignMat);
+      bollard.position.set(sx * 0.95, 0.5, 4.15);
+      stationGroup.add(win, bollard);
+    }
+
+    group.add(stationGroup);
+    colliders.push({ x: policeStation.x, z: policeStation.z, radius: 4.55 });
+  }
 
   // 2. Procedural Mega City Skyscraper Skyline (InstancedMesh for smooth 60 FPS!)
   let seed = 4219;
@@ -1901,6 +2022,7 @@ export function buildAlpineVillageProps(
     lampLights,
     colliders,
     chimneyAnchors,
+    policeStation,
     dispose: () => disposables.forEach((d) => d.dispose()),
   };
 }
@@ -2670,7 +2792,7 @@ export interface PoliceCarRig {
   redBarMat: THREE.MeshStandardMaterial;
   blueBarMat: THREE.MeshStandardMaterial;
   strobeLight: THREE.PointLight | null;
-  updateVisuals: (wheelSpinDelta: number, totalTimeSec: number) => void;
+  updateVisuals: (wheelSpinDelta: number, totalTimeSec: number, lightsActive?: boolean) => void;
   dispose: () => void;
 }
 
@@ -2838,14 +2960,27 @@ export function createPoliceCarRig(enableShadows: boolean, isSoftwareGl: boolean
     wheels.push(w);
   }
 
-  const updateVisuals = (wheelSpinDelta: number, totalTimeSec: number): void => {
+  const updateVisuals = (
+    wheelSpinDelta: number,
+    totalTimeSec: number,
+    lightsActive = true,
+  ): void => {
     for (const w of wheels) {
       w.rotation.x -= wheelSpinDelta;
+    }
+    if (!lightsActive) {
+      redBarMat.emissiveIntensity = 0.25;
+      blueBarMat.emissiveIntensity = 0.25;
+      if (strobeLight) {
+        strobeLight.intensity = 0;
+      }
+      return;
     }
     const redPhase = Math.sin(totalTimeSec * 16.0) >= 0;
     redBarMat.emissiveIntensity = redPhase ? 3.2 : 0.25;
     blueBarMat.emissiveIntensity = redPhase ? 0.25 : 3.2;
     if (strobeLight) {
+      strobeLight.intensity = 2.4;
       strobeLight.color.setHex(redPhase ? 0xff2233 : 0x2563eb);
     }
   };
